@@ -11,7 +11,8 @@ const volOnly = [auth, roleGuard('volunteer')];
 router.get('/profile', ...volOnly, async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT v.id, v.name, v.email, v.phone, v.college, v.domain, v.category, v.status,
+      SELECT v.id, v.name, v.email, v.phone, v.domain, v.category,
+             v.scan_type, v.assigned_zone_name, v.status,
              v.approved_at, v.created_at, q.code as qr_code
       FROM volunteers v LEFT JOIN qr_pool q ON v.qr_code_id = q.id
       WHERE v.id = $1

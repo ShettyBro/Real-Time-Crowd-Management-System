@@ -151,7 +151,13 @@ router.delete('/food-managers/:id', ...adminOnly, async (req, res) => {
 
 // ── VOLUNTEERS ──────────────────────────────────────────────────
 router.get('/volunteers', ...adminOnly, async (req, res) => {
-  const result = await pool.query('SELECT id,name,email,phone,college,domain,category,status,created_at FROM volunteers ORDER BY created_at DESC');
+  const result = await pool.query(`
+    SELECT id, name, email, phone, domain, category,
+           scan_type, assigned_zone_name,
+           status, created_at
+    FROM volunteers
+    ORDER BY created_at DESC
+  `);
   res.json(result.rows);
 });
 
@@ -159,11 +165,13 @@ router.put('/volunteers/:id/approve', ...adminOnly, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const volRes = await client.query("UPDATE volunteers SET status='approved', approved_by=$1, approved_at=NOW() WHERE id=$2 RETURNING *", [req.user.id, req.params.id]);
+    const volRes = await client.query(
+      "UPDATE volunteers SET status='approved', approved_by=$1, approved_at=NOW() WHERE id=$2 RETURNING *",
+      [req.user.id, req.params.id]
+    );
     const vol = volRes.rows[0];
     if (!vol) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Volunteer not found' }); }
 
-    // Assign QR if not already assigned
     if (!vol.qr_code_id) {
       const qr = await assignQR(vol.id, 'volunteer', client);
       if (!qr) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'No QR codes available in pool' }); }
@@ -183,6 +191,41 @@ router.put('/volunteers/:id/approve', ...adminOnly, async (req, res) => {
 router.put('/volunteers/:id/reject', ...adminOnly, async (req, res) => {
   await pool.query("UPDATE volunteers SET status='rejected' WHERE id=$1", [req.params.id]);
   res.json({ message: 'Volunteer rejected' });
+});
+
+// UPDATE scan_type / zone (admin override)
+router.put('/volunteers/:id', ...adminOnly, async (req, res) => {
+  try {
+    const { scan_type, assigned_zone_name, category, domain } = req.body;
+    const result = await pool.query(`
+      UPDATE volunteers
+      SET scan_type=$1, assigned_zone_name=$2, category=$3, domain=$4
+      WHERE id=$5 RETURNING id, name, email, domain, category, scan_type, assigned_zone_name, status
+    `, [scan_type || null, assigned_zone_name || null, category, domain, req.params.id]);
+    res.json(result.rows[0]);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// DELETE volunteer (hard delete, releases QR)
+router.delete('/volunteers/:id', ...adminOnly, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Release QR back to pool
+    await client.query(`
+      UPDATE qr_pool SET status='unassigned', assigned_to=NULL, assigned_role=NULL, assigned_at=NULL
+      WHERE assigned_to=$1
+    `, [req.params.id]);
+    // Delete volunteer
+    await client.query('DELETE FROM volunteers WHERE id=$1', [req.params.id]);
+    await client.query('COMMIT');
+    res.json({ message: 'Volunteer removed' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
 });
 
 // ── USERS ──────────────────────────────────────────────────

@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import api from '../../utils/api'
-import { Lock, User } from 'lucide-react'
+import { Lock, User, Mail } from 'lucide-react'
 import IgniteLogo from '../../components/IgniteLogo'
 
-function RoleLoginPage({ endpoint, role, title, dashPath }) {
+function RoleLoginPage({ endpoint, role, title, dashPath, useEmail = false }) {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ username:'', password:'' })
+  const fieldKey = useEmail ? 'email' : 'username'
+  const [form, setForm] = useState({ [fieldKey]: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -40,11 +41,23 @@ function RoleLoginPage({ endpoint, role, title, dashPath }) {
 
         <form onSubmit={submit}>
           <div className="form-group">
-            <label className="form-label">Username</label>
+            <label className="form-label">{useEmail ? 'Email Address' : 'Username'}</label>
             <div style={{ position:'relative' }}>
-              <User size={16} style={{ position:'absolute', left:12, top:12, color:'var(--text-light)' }} />
-              <input name="username" value={form.username} onChange={handle} required
-                className="form-input" placeholder="Enter username" style={{ paddingLeft:36 }} />
+              {useEmail
+                ? <Mail size={16} style={{ position:'absolute', left:12, top:12, color:'var(--text-light)' }} />
+                : <User size={16} style={{ position:'absolute', left:12, top:12, color:'var(--text-light)' }} />
+              }
+              <input
+                name={fieldKey}
+                type={useEmail ? 'email' : 'text'}
+                value={form[fieldKey]}
+                onChange={e => setForm(f => ({ ...f, [fieldKey]: e.target.value }))}
+                required
+                autoComplete={useEmail ? 'email' : 'username'}
+                className="form-input"
+                placeholder={useEmail ? 'your@email.com' : 'Enter username'}
+                style={{ paddingLeft:36 }}
+              />
             </div>
           </div>
           <div className="form-group">
@@ -72,4 +85,4 @@ function RoleLoginPage({ endpoint, role, title, dashPath }) {
 export function AdminLogin()   { return <RoleLoginPage endpoint="/auth/admin/login"    role="admin"        title="Admin Portal"          dashPath="/admin" /> }
 export function RegLogin()     { return <RoleLoginPage endpoint="/auth/reg/login"      role="reg_manager"  title="Registration Manager"  dashPath="/reg" /> }
 export function FoodLogin()    { return <RoleLoginPage endpoint="/auth/food/login"     role="food_manager" title="Food Manager Portal"    dashPath="/food" /> }
-export function VolLogin()     { return <RoleLoginPage endpoint="/auth/volunteer/login" role="volunteer"   title="Volunteer Login"        dashPath="/volunteer" /> }
+export function VolLogin()     { return <RoleLoginPage endpoint="/auth/volunteer/login" role="volunteer"   title="Volunteer Login"        dashPath="/volunteer" useEmail /> }

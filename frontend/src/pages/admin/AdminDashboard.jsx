@@ -187,35 +187,10 @@ export default function AdminDashboard() {
 
       {/* VOLUNTEERS */}
       {active === 'volunteers' && (
-        <div>
-          <div className="page-header"><h1 className="page-title">Volunteer Applications</h1></div>
-          <div className="card">
-            <div className="table-wrap">
-              <table className="table">
-                <thead><tr><th>Name</th><th>Email</th><th>Domain</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                  {volunteers.map(v => (
-                    <tr key={v.id}>
-                      <td><strong>{v.name}</strong></td>
-                      <td style={{ color:'var(--text-muted)' }}>{v.email}</td>
-                      <td><span className="badge badge-primary">{v.domain}</span></td>
-                      <td>{v.category}</td>
-                      <td>{statusBadge(v.status)}</td>
-                      <td>
-                        {v.status === 'pending' && (
-                          <div style={{ display:'flex', gap:6 }}>
-                            <button className="btn btn-success btn-sm" onClick={() => approveVol(v.id)}>✓ Approve</button>
-                            <button className="btn btn-danger btn-sm" onClick={() => rejectVol(v.id)}>✗ Reject</button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <VolunteersManager
+          volunteers={volunteers}
+          onRefresh={() => loadData('volunteers')}
+        />
       )}
 
       {/* SCAN LOGS */}
@@ -265,6 +240,203 @@ export default function AdminDashboard() {
         </div>
       )}
     </DashboardLayout>
+  )
+}
+
+// ── VOLUNTEERS MANAGER (full CRUD) ───────────────────────────────
+const GATE_ZONES = ['Main Gate','North Gate','South Gate','East Gate','VIP Gate','Stage Gate']
+const SCAN_TYPE_OPTIONS = [
+  { value: '',      label: 'None (no scanner)' },
+  { value: 'entry', label: '🟢 Entry Only' },
+  { value: 'exit',  label: '🔴 Exit Only' },
+  { value: 'both',  label: '🔵 Entry + Exit' },
+  { value: 'food',  label: '🍱 Food Redemption' },
+]
+
+function ScanBadge({ type }) {
+  if (type === 'entry') return <span className="badge badge-success">🟢 Entry Only</span>
+  if (type === 'exit')  return <span className="badge badge-danger">🔴 Exit Only</span>
+  if (type === 'both')  return <span className="badge badge-primary">🔵 Entry + Exit</span>
+  if (type === 'food')  return <span className="badge badge-warning">🍱 Food</span>
+  return <span className="badge badge-neutral">No scan</span>
+}
+
+function VolunteersManager({ volunteers, onRefresh }) {
+  const [editTarget, setEditTarget] = useState(null)    // volunteer being edited
+  const [editForm, setEditForm]     = useState({})
+  const [editLoading, setEditLoading] = useState(false)
+  const [editMsg, setEditMsg]       = useState('')
+
+  const statusBadge = (s) => {
+    if (s === 'approved') return <span className="badge badge-success">Approved</span>
+    if (s === 'rejected') return <span className="badge badge-danger">Rejected</span>
+    return <span className="badge badge-warning">Pending</span>
+  }
+
+  const approve = async (id) => {
+    try { await api.put(`/admin/volunteers/${id}/approve`); onRefresh() }
+    catch (err) { alert(err.response?.data?.error || 'Approve failed') }
+  }
+  const reject = async (id) => {
+    try { await api.put(`/admin/volunteers/${id}/reject`); onRefresh() } catch (_) {}
+  }
+  const remove = async (id, name) => {
+    if (!window.confirm(`Remove volunteer "${name}"? This cannot be undone.`)) return
+    try { await api.delete(`/admin/volunteers/${id}`); onRefresh() }
+    catch (err) { alert(err.response?.data?.error || 'Delete failed') }
+  }
+
+  const openEdit = (v) => {
+    setEditTarget(v)
+    setEditForm({ domain: v.domain, category: v.category || '', scan_type: v.scan_type || '', assigned_zone_name: v.assigned_zone_name || '' })
+    setEditMsg('')
+  }
+
+  const saveEdit = async () => {
+    setEditLoading(true); setEditMsg('')
+    try {
+      await api.put(`/admin/volunteers/${editTarget.id}`, editForm)
+      setEditMsg('Saved!')
+      onRefresh()
+      setTimeout(() => setEditTarget(null), 800)
+    } catch (err) { setEditMsg(err.response?.data?.error || 'Save failed') }
+    setEditLoading(false)
+  }
+
+  const needsZone = ['entry','exit','both'].includes(editForm.scan_type)
+
+  return (
+    <div>
+      {/* Edit Modal */}
+      {editTarget && (
+        <div style={{
+          position:'fixed', inset:0, zIndex:2000,
+          background:'rgba(15,23,42,0.65)', backdropFilter:'blur(4px)',
+          display:'flex', alignItems:'center', justifyContent:'center', padding:20,
+        }}>
+          <div style={{ background:'#fff', borderRadius:18, width:'100%', maxWidth:440, boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }}>
+            <div style={{ padding:'20px 24px 0', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+              <div>
+                <div style={{ fontWeight:800, fontSize:'1.05rem' }}>Edit Volunteer Access</div>
+                <div style={{ color:'var(--text-muted)', fontSize:'0.82rem', marginTop:2 }}>{editTarget.name} · {editTarget.email}</div>
+              </div>
+              <button onClick={() => setEditTarget(null)} style={{ background:'#F1F5F9', border:'none', borderRadius:8, width:32, height:32, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <X size={15} />
+              </button>
+            </div>
+
+            <div style={{ padding:'18px 24px 24px' }}>
+              {editMsg && <div className={`alert ${editMsg === 'Saved!' ? 'alert-success' : 'alert-danger'}`} style={{ marginBottom:14 }}>{editMsg}</div>}
+
+              <div className="two-col" style={{ marginBottom:14 }}>
+                <div className="form-group">
+                  <label className="form-label">Domain</label>
+                  <select className="form-select" value={editForm.domain}
+                    onChange={e => setEditForm(f => ({ ...f, domain: e.target.value }))}>
+                    <option value="registration">Registration</option>
+                    <option value="food">Food</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Category</label>
+                  <input className="form-input" value={editForm.category}
+                    onChange={e => setEditForm(f => ({ ...f, category: e.target.value }))}
+                    placeholder="e.g. Gate Duty" />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginBottom:14 }}>
+                <label className="form-label">Scan Access</label>
+                <select className="form-select" value={editForm.scan_type}
+                  onChange={e => setEditForm(f => ({ ...f, scan_type: e.target.value, assigned_zone_name: '' }))}>
+                  {SCAN_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+
+              {needsZone && (
+                <div className="form-group" style={{ marginBottom:14 }}>
+                  <label className="form-label">Assigned Gate</label>
+                  <select className="form-select" value={editForm.assigned_zone_name}
+                    onChange={e => setEditForm(f => ({ ...f, assigned_zone_name: e.target.value }))}>
+                    <option value="">— Select Gate —</option>
+                    {GATE_ZONES.map(g => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                </div>
+              )}
+
+              <div style={{ display:'flex', gap:10, marginTop:4 }}>
+                <button onClick={saveEdit} disabled={editLoading} className="btn btn-primary" style={{ flex:1 }}>
+                  {editLoading ? 'Saving…' : 'Save Changes'}
+                </button>
+                <button onClick={() => setEditTarget(null)} className="btn btn-ghost" style={{ flex:1 }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="page-header">
+        <h1 className="page-title">Volunteer Applications</h1>
+        <p className="page-subtitle">{volunteers.length} total · {volunteers.filter(v => v.status === 'pending').length} pending approval</p>
+      </div>
+
+      <div className="card">
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Domain / Role</th>
+              <th>Scan Access</th>
+              <th>Gate</th>
+              <th>Status</th>
+              <th style={{ minWidth:220 }}>Actions</th>
+            </tr></thead>
+            <tbody>
+              {volunteers.map(v => (
+                <tr key={v.id}>
+                  <td>
+                    <strong>{v.name}</strong>
+                    {v.phone && <div style={{ fontSize:'0.75rem', color:'var(--text-muted)' }}>{v.phone}</div>}
+                  </td>
+                  <td style={{ color:'var(--text-muted)', fontSize:'0.83rem' }}>{v.email}</td>
+                  <td>
+                    <span className="badge badge-primary" style={{ textTransform:'capitalize', marginBottom:4, display:'block', width:'fit-content' }}>{v.domain}</span>
+                    <span style={{ fontSize:'0.78rem', color:'var(--text-muted)' }}>{v.category || '—'}</span>
+                  </td>
+                  <td><ScanBadge type={v.scan_type} /></td>
+                  <td style={{ fontSize:'0.83rem' }}>{v.assigned_zone_name || '—'}</td>
+                  <td>{statusBadge(v.status)}</td>
+                  <td>
+                    <div style={{ display:'flex', gap:5, flexWrap:'wrap' }}>
+                      {v.status === 'pending' && <>
+                        <button className="btn btn-success btn-sm" onClick={() => approve(v.id)}>✓ Approve</button>
+                        <button className="btn btn-danger btn-sm" onClick={() => reject(v.id)}>✗ Reject</button>
+                      </>}
+                      <button
+                        onClick={() => openEdit(v)}
+                        style={{ padding:'4px 10px', fontSize:'0.78rem', borderRadius:6, border:'1.5px solid #C7D2FE', background:'#EEF2FF', color:'#4F46E5', fontWeight:600, cursor:'pointer' }}>
+                        ✏️ Edit
+                      </button>
+                      <button
+                        onClick={() => remove(v.id, v.name)}
+                        style={{ padding:'4px 10px', fontSize:'0.78rem', borderRadius:6, border:'1.5px solid #FCA5A5', background:'#FEF2F2', color:'#DC2626', fontWeight:600, cursor:'pointer' }}>
+                        🗑 Remove
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {volunteers.length === 0 && (
+                <tr><td colSpan={7} style={{ textAlign:'center', color:'var(--text-muted)', padding:32 }}>
+                  No volunteer applications yet
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   )
 }
 

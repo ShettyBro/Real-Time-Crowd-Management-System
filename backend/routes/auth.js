@@ -65,13 +65,22 @@ router.post('/food/login', async (req, res) => {
   }
 });
 
-// POST /api/auth/volunteer/login
+// POST /api/auth/volunteer/login — uses email
 router.post('/volunteer/login', async (req, res) => {
   try {
-    const { username, password } = req.body;
-    const result = await loginUser('volunteers', username, password, 'volunteer');
-    if (result.error) return res.status(result.status).json({ error: result.error });
-    res.json(result);
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+    const result = await pool.query('SELECT * FROM volunteers WHERE email = $1 LIMIT 1', [email]);
+    const user = result.rows[0];
+    if (!user) return res.status(404).json({ error: 'No volunteer found with that email' });
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(401).json({ error: 'Invalid password' });
+    if (user.status !== 'approved') {
+      return res.status(403).json({ error: `Your application is ${user.status}. Please wait for admin approval.` });
+    }
+    const token = signToken({ id: user.id, role: 'volunteer', email: user.email });
+    const { password_hash, ...safeUser } = user;
+    res.json({ token, user: safeUser });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -121,7 +130,7 @@ router.post('/user/register', async (req, res) => {
 // POST /api/auth/volunteer/register
 router.post('/volunteer/register', async (req, res) => {
   try {
-    const { name, email, phone, college, password, domain, category } = req.body;
+    const { name, email, phone, password, domain, category, scan_type, assigned_zone_name } = req.body;
     if (!name || !email || !password || !domain) {
       return res.status(400).json({ error: 'Name, email, password, domain required' });
     }
@@ -130,10 +139,10 @@ router.post('/volunteer/register', async (req, res) => {
 
     const hash = await bcrypt.hash(password, 10);
     const result = await pool.query(`
-      INSERT INTO volunteers (name, email, phone, college, password_hash, domain, category)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING id, name, email, domain, category, status, created_at
-    `, [name, email, phone, college, hash, domain, category]);
+      INSERT INTO volunteers (name, email, phone, password_hash, domain, category, scan_type, assigned_zone_name)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id, name, email, domain, category, scan_type, assigned_zone_name, status, created_at
+    `, [name, email, phone, hash, domain, category, scan_type || null, assigned_zone_name || null]);
 
     res.status(201).json({ message: 'Registration submitted. Await admin approval.', volunteer: result.rows[0] });
   } catch (err) {

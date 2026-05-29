@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useSocket } from '../context/SocketContext'
 import { LayoutDashboard, Users, CalendarDays, MapPin, ShoppingBag,
-  UserCheck, LogOut, Menu, X, Bell, Wifi, WifiOff, ChevronRight
+  UserCheck, LogOut, Menu, X, Bell, Wifi, WifiOff, ChevronRight,
+  ScanLine, QrCode, Clock, Utensils, ClipboardList, ShieldCheck
 } from 'lucide-react'
 import IgniteLogo from './IgniteLogo'
 
@@ -14,33 +15,32 @@ const PORTAL_NAV = {
     { label: 'Zones',           icon: MapPin,          key: 'zones' },
     { label: 'Participants',    icon: Users,           key: 'participants' },
     { label: 'Reg Managers',    icon: UserCheck,       key: 'reg-managers' },
-    { label: 'Food Managers',   icon: ShoppingBag,     key: 'food-managers' },
-    { label: 'Volunteers',      icon: UserCheck,       key: 'volunteers' },
-    { label: 'Scan Logs',       icon: Bell,            key: 'scan-logs' },
-    { label: 'QR Pool',         icon: Bell,            key: 'qr-pool' },
+    { label: 'Food Managers',   icon: Utensils,        key: 'food-managers' },
+    { label: 'Volunteers',      icon: ShieldCheck,     key: 'volunteers' },
+    { label: 'Scan Logs',       icon: ScanLine,        key: 'scan-logs' },
+    { label: 'QR Pool',         icon: QrCode,          key: 'qr-pool' },
   ],
   reg_manager: [
     { label: 'Dashboard',       icon: LayoutDashboard, key: 'dashboard' },
-    { label: 'Registrations',   icon: Users,           key: 'registrations' },
-    { label: 'Gate Scanner',    icon: CalendarDays,    key: 'scanner' },
+    { label: 'Registrations',   icon: ClipboardList,   key: 'registrations' },
+    { label: 'Gate Scanner',    icon: ScanLine,        key: 'scanner' },
   ],
   food_manager: [
     { label: 'Dashboard',       icon: LayoutDashboard, key: 'dashboard' },
-    { label: 'Stalls',          icon: ShoppingBag,     key: 'stalls' },
-    { label: 'Food Scanner',    icon: CalendarDays,    key: 'scanner' },
-    { label: 'Volunteers',      icon: UserCheck,       key: 'volunteers' },
+    { label: 'Stalls',          icon: Utensils,        key: 'stalls' },
+    { label: 'Food Scanner',    icon: ScanLine,        key: 'scanner' },
+    { label: 'Volunteers',      icon: ShieldCheck,     key: 'volunteers' },
   ],
   volunteer: [
     { label: 'Dashboard',       icon: LayoutDashboard, key: 'dashboard' },
-    { label: 'Scanner',         icon: CalendarDays,    key: 'scanner' },
-    { label: 'Scan History',    icon: Bell,            key: 'history' },
+    { label: 'Scanner',         icon: ScanLine,        key: 'scanner' },
+    { label: 'Scan History',    icon: Clock,           key: 'history' },
   ],
   user: [
     { label: 'Dashboard',       icon: LayoutDashboard, key: 'dashboard' },
     { label: 'My Events',       icon: CalendarDays,    key: 'events' },
-    { label: 'Payment',         icon: ShoppingBag,     key: 'payment' },
-    { label: 'My QR Code',      icon: Bell,            key: 'qr' },
-    { label: 'Entry History',   icon: MapPin,          key: 'history' },
+    { label: 'My QR Code',      icon: QrCode,          key: 'qr' },
+    { label: 'Entry History',   icon: Clock,           key: 'history' },
   ],
 }
 
