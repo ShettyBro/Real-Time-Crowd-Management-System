@@ -1,0 +1,415 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  EVENT_MANAGER
+  REGISTRATION_MANAGER
+  FOOD_MANAGER
+  VOLUNTEER
+  PARTICIPANT
+}
+
+enum FestStatus {
+  DRAFT
+  PUBLISHED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum SubEventStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum ManagerRole {
+  EVENT_MANAGER
+  REGISTRATION_MANAGER
+  FOOD_MANAGER
+}
+
+enum ZoneStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum VolunteerDomain {
+  SECURITY
+  FOOD
+  REGISTRATION_DESK
+  STAGE
+  TECHNICAL
+  PHOTOGRAPHY
+  HELP_DESK
+}
+
+enum VolunteerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ScanType {
+  ENTRY
+  EXIT
+  ATTENDANCE
+  FOOD
+}
+
+// ─────────────────────────────────────────────────────────────────
+// MODELS
+// ─────────────────────────────────────────────────────────────────
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      Role     @default(PARTICIPANT)
+  createdAt DateTime @default(now())
+
+  // Relations
+  createdFests        Fest[]               @relation("FestCreatedBy")
+  festManagers        FestManager[]
+  createdSubEvents    SubEvent[]           @relation("SubEventCreatedBy")
+  createdZones        CampusZone[]         @relation("ZoneCreatedBy")
+  createdFoodPackages FoodPackage[]        @relation("FoodPackageCreatedBy")
+  createdFoodStalls   FoodStall[]          @relation("FoodStallCreatedBy")
+  createdMealSessions MealSession[]        @relation("MealSessionCreatedBy")
+  participantRegs     Registration[]       @relation("ParticipantRegistrations")
+  approvedRegs        Registration[]       @relation("ApprovedByRegistrations")
+  verifiedPayments    Payment[]
+  volunteerProfile    Volunteer[]
+  approvedVolunteers  Volunteer[]          @relation("ApprovedByVolunteer")
+  volunteerAssignments VolunteerAssignment[] @relation("AssignedByVolunteer")
+  scanLogs            ScanLog[]            @relation("ScannedByUser")
+  participantScanLogs ScanLog[]            @relation("ParticipantScanLogs")
+  redeemedByFood      FoodRedemption[]
+
+  @@map("users")
+}
+
+model Fest {
+  id          Int        @id @default(autoincrement())
+  name        String
+  slug        String     @unique
+  description String?
+  department  String?
+  startDate   DateTime
+  endDate     DateTime
+  status      FestStatus @default(DRAFT)
+  createdById Int
+  createdAt   DateTime   @default(now())
+
+  // Relations
+  createdBy     User              @relation("FestCreatedBy", fields: [createdById], references: [id])
+  subEvents     SubEvent[]
+  festManagers  FestManager[]
+  festZones     FestZone[]
+  registrations Registration[]
+  volunteers    Volunteer[]
+  foodPackages  FoodPackage[]
+  foodStalls    FoodStall[]
+  mealSessions  MealSession[]
+
+  @@map("fests")
+}
+
+model SubEvent {
+  id              Int            @id @default(autoincrement())
+  festId          Int
+  title           String
+  description     String?
+  venue           String?
+  date            DateTime
+  startTime       String
+  endTime         String
+  fee             Decimal        @default(0) @db.Decimal(10, 2)
+  maxParticipants Int?
+  status          SubEventStatus @default(ACTIVE)
+  createdById     Int
+  createdAt       DateTime       @default(now())
+
+  // Relations
+  fest                   Fest                    @relation(fields: [festId], references: [id])
+  createdBy              User                    @relation("SubEventCreatedBy", fields: [createdById], references: [id])
+  registrationSubEvents  RegistrationSubEvent[]
+  certificates           Certificate[]
+
+  @@map("sub_events")
+}
+
+model FestManager {
+  id         Int         @id @default(autoincrement())
+  festId     Int
+  userId     Int
+  role       ManagerRole
+  assignedAt DateTime    @default(now())
+
+  // Relations
+  fest Fest @relation(fields: [festId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([festId, userId])
+  @@map("fest_managers")
+}
+
+model CampusZone {
+  id          Int        @id @default(autoincrement())
+  name        String
+  capacity    Int
+  status      ZoneStatus @default(ACTIVE)
+  createdById Int
+  createdAt   DateTime   @default(now())
+
+  // Relations
+  createdBy  User        @relation("ZoneCreatedBy", fields: [createdById], references: [id])
+  festZones  FestZone[]
+  foodStalls FoodStall[]
+
+  @@map("campus_zones")
+}
+
+model FestZone {
+  id        Int      @id @default(autoincrement())
+  festId    Int
+  zoneId    Int
+  isShared  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  fest                 Fest                  @relation(fields: [festId], references: [id])
+  zone                 CampusZone            @relation(fields: [zoneId], references: [id])
+  volunteerAssignments VolunteerAssignment[]
+  scanLogs             ScanLog[]
+
+  @@unique([festId, zoneId])
+  @@map("fest_zones")
+}
+
+model FoodPackage {
+  id          Int      @id @default(autoincrement())
+  festId      Int
+  name        String
+  price       Decimal  @db.Decimal(10, 2)
+  description String?
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  // Relations
+  fest          Fest           @relation(fields: [festId], references: [id])
+  createdBy     User           @relation("FoodPackageCreatedBy", fields: [createdById], references: [id])
+  registrations Registration[]
+
+  @@map("food_packages")
+}
+
+model FoodStall {
+  id          Int      @id @default(autoincrement())
+  festId      Int
+  zoneId      Int
+  name        String
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  // Relations
+  fest            Fest             @relation(fields: [festId], references: [id])
+  zone            CampusZone       @relation(fields: [zoneId], references: [id])
+  createdBy       User             @relation("FoodStallCreatedBy", fields: [createdById], references: [id])
+  mealSessions    MealSession[]
+  foodRedemptions FoodRedemption[]
+
+  @@map("food_stalls")
+}
+
+model MealSession {
+  id          Int      @id @default(autoincrement())
+  festId      Int
+  foodStallId Int
+  name        String
+  date        DateTime
+  startTime   String
+  endTime     String
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  // Relations
+  fest            Fest             @relation(fields: [festId], references: [id])
+  foodStall       FoodStall        @relation(fields: [foodStallId], references: [id])
+  createdBy       User             @relation("MealSessionCreatedBy", fields: [createdById], references: [id])
+  foodRedemptions FoodRedemption[]
+
+  @@map("meal_sessions")
+}
+
+model Registration {
+  id            Int                @id @default(autoincrement())
+  participantId Int
+  festId        Int
+  foodPackageId Int?
+  totalAmount   Decimal            @db.Decimal(10, 2)
+  qrCode        String?            @unique
+  status        RegistrationStatus @default(PENDING)
+  registeredAt  DateTime           @default(now())
+  approvedById  Int?
+  approvedAt    DateTime?
+
+  // Relations
+  participant           User                   @relation("ParticipantRegistrations", fields: [participantId], references: [id])
+  fest                  Fest                   @relation(fields: [festId], references: [id])
+  foodPackage           FoodPackage?           @relation(fields: [foodPackageId], references: [id])
+  approvedBy            User?                  @relation("ApprovedByRegistrations", fields: [approvedById], references: [id])
+  payment               Payment?
+  registrationSubEvents RegistrationSubEvent[]
+  scanLogs              ScanLog[]
+  foodRedemptions       FoodRedemption[]
+  certificates          Certificate[]
+
+  @@unique([participantId, festId])
+  @@map("registrations")
+}
+
+model RegistrationSubEvent {
+  id             Int @id @default(autoincrement())
+  registrationId Int
+  subEventId     Int
+
+  // Relations
+  registration Registration @relation(fields: [registrationId], references: [id])
+  subEvent     SubEvent     @relation(fields: [subEventId], references: [id])
+
+  @@unique([registrationId, subEventId])
+  @@map("registration_sub_events")
+}
+
+model Payment {
+  id             Int           @id @default(autoincrement())
+  registrationId Int           @unique
+  utrNumber      String
+  amount         Decimal       @db.Decimal(10, 2)
+  status         PaymentStatus @default(PENDING)
+  submittedAt    DateTime      @default(now())
+  verifiedById   Int?
+  verifiedAt     DateTime?
+
+  // Relations
+  registration Registration @relation(fields: [registrationId], references: [id])
+  verifiedBy   User?        @relation(fields: [verifiedById], references: [id])
+
+  @@map("payments")
+}
+
+model Volunteer {
+  id           Int             @id @default(autoincrement())
+  userId       Int
+  festId       Int
+  universityId String?
+  domain       VolunteerDomain
+  status       VolunteerStatus @default(PENDING)
+  appliedAt    DateTime        @default(now())
+  approvedById Int?
+  approvedAt   DateTime?
+
+  // Relations
+  user       User                 @relation(fields: [userId], references: [id])
+  fest       Fest                 @relation(fields: [festId], references: [id])
+  approvedBy User?                @relation("ApprovedByVolunteer", fields: [approvedById], references: [id])
+  assignment VolunteerAssignment?
+
+  @@unique([userId, festId])
+  @@map("volunteers")
+}
+
+model VolunteerAssignment {
+  id           Int      @id @default(autoincrement())
+  volunteerId  Int      @unique
+  festZoneId   Int
+  scanType     ScanType
+  assignedById Int
+  assignedAt   DateTime @default(now())
+
+  // Relations
+  volunteer  Volunteer  @relation(fields: [volunteerId], references: [id])
+  festZone   FestZone   @relation(fields: [festZoneId], references: [id])
+  assignedBy User       @relation("AssignedByVolunteer", fields: [assignedById], references: [id])
+
+  @@map("volunteer_assignments")
+}
+
+model ScanLog {
+  id             Int      @id @default(autoincrement())
+  participantId  Int
+  registrationId Int
+  festZoneId     Int
+  scanType       ScanType
+  scannedById    Int
+  createdAt      DateTime @default(now())
+
+  // Relations
+  participant   User         @relation("ParticipantScanLogs", fields: [participantId], references: [id])
+  registration  Registration @relation(fields: [registrationId], references: [id])
+  festZone      FestZone     @relation(fields: [festZoneId], references: [id])
+  scannedBy     User         @relation("ScannedByUser", fields: [scannedById], references: [id])
+
+  @@map("scan_logs")
+}
+
+model FoodRedemption {
+  id             Int      @id @default(autoincrement())
+  registrationId Int
+  mealSessionId  Int
+  foodStallId    Int
+  redeemedById   Int
+  redeemedAt     DateTime @default(now())
+
+  // Relations
+  registration Registration @relation(fields: [registrationId], references: [id])
+  mealSession  MealSession  @relation(fields: [mealSessionId], references: [id])
+  foodStall    FoodStall    @relation(fields: [foodStallId], references: [id])
+  redeemedBy   User         @relation(fields: [redeemedById], references: [id])
+
+  @@unique([registrationId, mealSessionId])
+  @@map("food_redemptions")
+}
+
+model Certificate {
+  id             Int      @id @default(autoincrement())
+  registrationId Int
+  subEventId     Int
+  certificateId  String   @unique
+  generatedAt    DateTime @default(now())
+
+  // Relations
+  registration Registration @relation(fields: [registrationId], references: [id])
+  subEvent     SubEvent     @relation(fields: [subEventId], references: [id])
+
+  @@unique([registrationId, subEventId])
+  @@map("certificates")
+}
