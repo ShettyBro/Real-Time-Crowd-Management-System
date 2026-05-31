@@ -55,26 +55,50 @@ const allowedOrigins = [
   'https://real-time-crowd-management-system-m.vercel.app',
 ];
 
-// Also allow any Vercel preview deployment URLs for this project
+// Manual CORS middleware — more reliable than the 'cors' package on Vercel serverless
+// because Vercel may short-circuit before the cors library can set headers.
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  // Determine if origin is allowed
+  const isAllowed =
+    !origin ||                          // no origin = server-to-server / Postman
+    allowedOrigins.includes(origin) ||
+    (origin && origin.endsWith('.vercel.app'));
+
+  if (isAllowed && origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
+
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  res.setHeader('Access-Control-Max-Age', '86400'); // Cache preflight for 24h
+
+  // Respond immediately to preflight OPTIONS — don't pass to next()
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  next();
+});
+
+// Keep cors() as a backup layer
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, Postman, curl)
     if (!origin) return callback(null, true);
-    if (
-      allowedOrigins.includes(origin) ||
-      origin.endsWith('.vercel.app')
-    ) {
+    if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
-    return callback(new Error(`CORS: origin ${origin} not allowed`));
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
 };
 
 app.use(cors(corsOptions));
-app.options('*', cors(corsOptions)); // Handle preflight for ALL routes
 
 
 // ─── Body Parser ──────────────────────────────────────────────────────────────
