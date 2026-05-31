@@ -6,12 +6,14 @@
 node_modules/
 
 # ── Environment variables ─────────────────────────────────────────────────────
-# VITE_* vars are baked into the bundle at build time — still don't commit
+# VITE_* vars are baked into the bundle at build time — still don't commit secrets
 .env
 .env.local
 .env.development
 .env.test
-.env.production
+# .env.production is intentionally committed — it only contains the public API URL (no secrets)
+# Vercel reads it during build to set VITE_API_URL
+!.env.production
 .env.*.local
 
 # ── Vite build output ─────────────────────────────────────────────────────────

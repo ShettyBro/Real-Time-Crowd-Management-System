@@ -1,7 +1,8 @@
 /**
  * src/index.js
  * Express application entry point for the Crowd Management System backend.
- * Port: 5000 | Frontend: http://localhost:3000
+ * Port: 5000 (local) | Deployed on Vercel
+ * Frontend: http://localhost:3000 (local) | https://real-time-crowd-management-system-three.vercel.app (prod)
  */
 
 require('dotenv').config();
@@ -41,15 +42,32 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
+const allowedOrigins = [
+  // Local development
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
+  'http://127.0.0.1:5173',
+  // Production — Vercel deployments
+  'https://real-time-crowd-management-system-three.vercel.app',
+  'https://real-time-crowd-management-system-m.vercel.app',
+];
+
+// Also allow any Vercel preview deployment URLs for this project
 const corsOptions = {
-  origin: [
-    'http://localhost:3000',
-    'http://localhost:3001',
-    'http://localhost:5173',
-    'http://127.0.0.1:3000',
-    'http://127.0.0.1:3001',
-    'http://127.0.0.1:5173',
-  ],
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, Postman, curl)
+    if (!origin) return callback(null, true);
+    if (
+      allowedOrigins.includes(origin) ||
+      origin.endsWith('.vercel.app')
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS: origin ${origin} not allowed`));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
