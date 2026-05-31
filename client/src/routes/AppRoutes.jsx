@@ -9,8 +9,12 @@ import ParticipantLayout from '../layouts/ParticipantLayout'
 
 // Public pages
 import LoginPage from '../pages/auth/LoginPage'
+import RegisterPage from '../pages/auth/RegisterPage'
+import PublicLandingPage from '../pages/public/PublicLandingPage'
 import ParticipantRegisterPage from '../pages/public/ParticipantRegisterPage'
 import VolunteerApplyPage from '../pages/public/VolunteerApplyPage'
+
+
 
 // Admin pages
 import AdminDashboard from '../pages/admin/AdminDashboard'
@@ -33,8 +37,10 @@ import RegistrationsPage from '../pages/registration-manager/RegistrationsPage'
 
 // Food Manager pages
 import FMDashboard from '../pages/food-manager/FMDashboard'
+import FoodPackagesPage from '../pages/food-manager/FoodPackagesPage'
 import StallsPage from '../pages/food-manager/StallsPage'
 import MealSessionsPage from '../pages/food-manager/MealSessionsPage'
+
 
 // Volunteer pages
 import VolunteerDashboard from '../pages/volunteer/VolunteerDashboard'
@@ -50,10 +56,14 @@ export default function AppRoutes() {
   return (
     <Routes>
       {/* Public */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<PublicLandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/fests" element={<PublicLandingPage />} />
       <Route path="/register/:slug" element={<ParticipantRegisterPage />} />
       <Route path="/volunteer/:slug" element={<VolunteerApplyPage />} />
+
+
 
       {/* Admin */}
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
@@ -90,10 +100,12 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['FOOD_MANAGER']} />}>
         <Route element={<ManagerLayout />}>
           <Route path="/fm/dashboard" element={<FMDashboard />} />
+          <Route path="/fm/packages" element={<FoodPackagesPage />} />
           <Route path="/fm/stalls" element={<StallsPage />} />
           <Route path="/fm/sessions" element={<MealSessionsPage />} />
         </Route>
       </Route>
+
 
       {/* Volunteer */}
       <Route element={<ProtectedRoute allowedRoles={['VOLUNTEER']} />}>

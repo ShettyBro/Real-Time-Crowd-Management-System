@@ -9,6 +9,7 @@ const authMiddleware = require('../middleware/auth');
 const { allowRoles } = require('../middleware/role');
 const {
   getAllFests,
+  getPublishedFests,
   getFestBySlug,
   createFest,
   updateFest,
@@ -16,8 +17,15 @@ const {
   assignZoneToFest,
   removeZoneFromFest,
   assignManager,
+  removeManager,
+  createAndAssignManager,
   getFestZones,
 } = require('../controllers/fest.controller');
+
+
+
+// GET /api/fests/public — No auth (published/ongoing fests for landing page)
+router.get('/public', getPublishedFests);
 
 // GET /api/fests — Admin only
 router.get('/', authMiddleware, allowRoles('ADMIN'), getAllFests);
@@ -50,10 +58,18 @@ router.post('/:id/assign-zone', authMiddleware, allowRoles('ADMIN'), assignZoneT
 // DELETE /api/fests/:festId/zones/:zoneId — Admin only
 router.delete('/:festId/zones/:zoneId', authMiddleware, allowRoles('ADMIN'), removeZoneFromFest);
 
-// POST /api/fests/:id/assign-manager — Admin only
+// POST /api/fests/:id/assign-manager — Admin only (assign existing user)
 router.post('/:id/assign-manager', authMiddleware, allowRoles('ADMIN'), assignManager);
+
+// POST /api/fests/:id/create-assign-manager — Admin only (create new user + assign)
+router.post('/:id/create-assign-manager', authMiddleware, allowRoles('ADMIN'), createAndAssignManager);
+
+// DELETE /api/fests/:id/managers/:role — Admin only (unassign manager by role)
+router.delete('/:id/managers/:role', authMiddleware, allowRoles('ADMIN'), removeManager);
+
 
 // GET /api/fests/:id/zones — Auth required (any role)
 router.get('/:id/zones', authMiddleware, getFestZones);
+
 
 module.exports = router;

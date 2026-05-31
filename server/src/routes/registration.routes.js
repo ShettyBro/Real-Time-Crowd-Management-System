@@ -43,7 +43,8 @@ router.put('/:id/approve', authMiddleware, allowRoles('REGISTRATION_MANAGER'), a
 // PUT /api/registrations/:id/reject — REGISTRATION_MANAGER only
 router.put('/:id/reject', authMiddleware, allowRoles('REGISTRATION_MANAGER'), rejectRegistration);
 
-// GET /api/registrations/:id/qr — PARTICIPANT only
-router.get('/:id/qr', authMiddleware, allowRoles('PARTICIPANT'), getQRPass);
+// GET /api/registrations/:id/qr — PARTICIPANT (own QR) or REGISTRATION_MANAGER (any in their fest)
+router.get('/:id/qr', authMiddleware, allowRoles('PARTICIPANT', 'REGISTRATION_MANAGER'), getQRPass);
+
 
 module.exports = router;

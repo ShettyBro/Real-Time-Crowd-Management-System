@@ -52,7 +52,7 @@ const createFoodPackage = async (req, res) => {
   }
 };
 
-// ─── getFoodPackages (public) ─────────────────────────────────────────────────
+// ─── getFoodPackages ──────────────────────────────────────────────────────────
 
 const getFoodPackages = async (req, res) => {
   const { festId } = req.params;
@@ -61,13 +61,49 @@ const getFoodPackages = async (req, res) => {
     const foodPackages = await prisma.foodPackage.findMany({
       where: { festId: parseInt(festId) },
       orderBy: { price: 'asc' },
+      include: {
+        _count: { select: { registrations: true } },
+      },
     });
 
-    return res.status(200).json({ foodPackages });
+    return res.status(200).json({ foodPackages, packages: foodPackages });
   } catch (err) {
     throw err;
   }
 };
+
+// ─── deleteFoodPackage ────────────────────────────────────────────────────────
+
+const deleteFoodPackage = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const pkg = await prisma.foodPackage.findUnique({ where: { id: parseInt(id) } });
+    if (!pkg) {
+      return res.status(404).json({ error: 'Not Found', message: 'Food package not found' });
+    }
+
+    const isAssigned = await verifyFoodManagerForFest(req.user.id, pkg.festId);
+    if (!isAssigned) {
+      return res.status(403).json({ error: 'Forbidden', message: 'You are not the Food Manager for this fest' });
+    }
+
+    // Check if any registrations use this package
+    const inUse = await prisma.registration.count({ where: { foodPackageId: parseInt(id) } });
+    if (inUse > 0) {
+      return res.status(409).json({
+        error: 'Conflict',
+        message: `Cannot delete — ${inUse} registration(s) have selected this package`,
+      });
+    }
+
+    await prisma.foodPackage.delete({ where: { id: parseInt(id) } });
+    return res.status(200).json({ message: 'Food package deleted' });
+  } catch (err) {
+    throw err;
+  }
+};
+
 
 // ─── createFoodStall ──────────────────────────────────────────────────────────
 
@@ -243,9 +279,11 @@ const getFoodRedemptions = async (req, res) => {
 module.exports = {
   createFoodPackage,
   getFoodPackages,
+  deleteFoodPackage,
   createFoodStall,
   getFoodStalls,
   createMealSession,
   getMealSessions,
   getFoodRedemptions,
 };
+

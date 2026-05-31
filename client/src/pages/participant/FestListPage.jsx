@@ -1,18 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { fests as festsApi, registrations as registrationsApi } from '../../services/api'
+import { registrations as registrationsApi } from '../../services/api'
+import api from '../../services/api'
 import { Link } from 'react-router-dom'
-import { Loader2, Calendar, Building2, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { Loader2, Calendar, Building2, ArrowRight, CheckCircle2, Users } from 'lucide-react'
 
 export default function FestListPage() {
   const { data: festsData, isLoading: festsLoading } = useQuery({
     queryKey: ['public-fests'],
-    queryFn: async () => {
-      // We'll use the admin endpoint — participants can only see published
-      // We'll filter client-side for PUBLISHED
-      const res = await festsApi.getAll()
-      return res.data.fests?.filter(f => f.status === 'PUBLISHED' || f.status === 'ONGOING') || []
-    },
+    queryFn: () => api.get('/fests/public').then(r => r.data.fests || []),
   })
+
 
   const { data: myRegs } = useQuery({
     queryKey: ['my-registrations'],

@@ -24,28 +24,46 @@ function QRModal({ registration, onClose }) {
       .finally(() => setLoading(false))
   }, [registration.id])
 
+  // Backend returns: { registration: { id, qrCode, totalAmount, approvedAt }, participant, fest, ... }
+  const qrString = qrData?.registration?.qrCode
+  const regId = qrData?.registration?.id
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
       <div className="card p-6 w-full max-w-sm">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold">QR Pass — {registration.participant?.name}</h3>
-          <button onClick={onClose}><XCircle className="w-5 h-5 text-gray-400" /></button>
+          <div>
+            <h3 className="font-semibold text-gray-900">QR Pass</h3>
+            <p className="text-xs text-gray-500 mt-0.5">{registration.participant?.name}</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg">
+            <XCircle className="w-5 h-5 text-gray-400" />
+          </button>
         </div>
         {loading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
           </div>
         ) : error ? (
-          <p className="text-red-500 text-sm text-center">{error}</p>
+          <div className="text-center py-4">
+            <p className="text-red-500 text-sm">{error}</p>
+          </div>
         ) : (
           <div className="flex flex-col items-center">
-            <QRDisplay qrValue={qrData?.qrString} label={qrData?.registrationId} size={220} />
+            <QRDisplay qrValue={qrString} label={`Registration #${regId}`} size={220} />
+            {qrData?.participant && (
+              <div className="mt-3 text-center text-xs text-gray-500 space-y-0.5">
+                <p><strong>{qrData.participant.name}</strong></p>
+                <p>{qrData.fest?.name}</p>
+              </div>
+            )}
           </div>
         )}
       </div>
     </div>
   )
 }
+
 
 export default function RegistrationsPage() {
   const qc = useQueryClient()
@@ -55,9 +73,10 @@ export default function RegistrationsPage() {
   const [qrModal, setQrModal] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
 
-  const { data: dashData } = useQuery({
+  const { data: dashData, isError: dashError, error: dashErr } = useQuery({
     queryKey: ['rm-dashboard'],
     queryFn: () => dashboard.registrationManager().then(r => r.data),
+    retry: false,
   })
   const festId = dashData?.festId
 
@@ -97,11 +116,28 @@ export default function RegistrationsPage() {
     }
   }
 
+  // ── No fest assignment ────────────────────────────────────────────────────────
+  if (dashError) {
+    return (
+      <div className="max-w-lg mx-auto mt-12 card p-8 text-center">
+        <AlertCircle className="w-14 h-14 text-red-400 mx-auto mb-4" />
+        <h2 className="font-bold text-gray-900 text-lg mb-2">Not Assigned to Any Fest</h2>
+        <p className="text-sm text-gray-500 mb-2">
+          {dashErr?.response?.data?.message || 'You are not currently assigned as Registration Manager for any fest.'}
+        </p>
+        <p className="text-xs text-gray-400">
+          Ask the Admin to assign you to the correct fest from the Manager Assignments page.
+        </p>
+      </div>
+    )
+  }
+
   if (!festId || isLoading) return (
     <div className="flex items-center justify-center py-20">
       <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
     </div>
   )
+
 
   return (
     <div className="space-y-6">
@@ -148,7 +184,12 @@ export default function RegistrationsPage() {
 
       <div>
         <h1 className="page-title">Registrations</h1>
-        <p className="text-sm text-gray-500">{dashData?.festName}</p>
+        <div className="flex items-center gap-2 mt-1">
+          <span className="text-xs bg-primary-100 text-primary-700 font-semibold px-2 py-0.5 rounded-full">
+            {dashData?.festName}
+          </span>
+          <span className="text-xs text-gray-400">Fest ID: {festId}</span>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -205,7 +246,8 @@ export default function RegistrationsPage() {
                       </div>
                     </td>
                     <td className="text-gray-500 text-xs">{reg.foodPackage?.name || 'None'}</td>
-                    <td className="font-semibold">₹{reg.totalAmount}</td>
+                    <td className="font-semibold">₹{parseFloat(reg.totalAmount || 0).toFixed(2).replace(/\.00$/, '')}</td>
+
                     <td className="font-mono text-xs text-gray-500">{reg.payment?.utrNumber || '—'}</td>
                     <td className="text-gray-400 text-xs">{new Date(reg.registeredAt).toLocaleDateString()}</td>
                     <td><span className={`badge ${STATUS_BADGE[reg.status]}`}>{reg.status}</span></td>

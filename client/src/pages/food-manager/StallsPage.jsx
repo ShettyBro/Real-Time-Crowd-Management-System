@@ -18,9 +18,10 @@ export default function StallsPage() {
 
   const { data: stallsData, isLoading } = useQuery({
     queryKey: ['stalls', festId],
-    queryFn: () => foodApi.getStalls(festId).then(r => r.data.stalls),
+    queryFn: () => foodApi.getStalls(festId).then(r => r.data.foodStalls || r.data.stalls || []),
     enabled: !!festId,
   })
+
 
   const { data: festZones } = useQuery({
     queryKey: ['fest-zones', festId],

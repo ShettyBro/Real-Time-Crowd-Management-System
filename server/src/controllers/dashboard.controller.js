@@ -170,10 +170,12 @@ const getRegistrationManagerDashboard = async (req, res) => {
       festName: festManager.fest.name,
       festId,
       pendingRegistrations,
+      pendingCount: pendingRegistrations.length,
       approvedCount,
       rejectedCount,
       todayRegistrations: todayRegistrationCount,
     });
+
   } catch (err) {
     throw err;
   }

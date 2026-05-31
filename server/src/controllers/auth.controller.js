@@ -206,4 +206,29 @@ const me = async (req, res) => {
   }
 };
 
-module.exports = { register, volunteerRegister, login, me };
+// ─── getUsersByRole ───────────────────────────────────────────────────────────
+// GET /api/auth/users?role=EVENT_MANAGER  (admin only)
+
+const getUsersByRole = async (req, res) => {
+  const { role } = req.query;
+  const validRoles = ['EVENT_MANAGER', 'REGISTRATION_MANAGER', 'FOOD_MANAGER', 'ADMIN', 'VOLUNTEER', 'PARTICIPANT'];
+
+  try {
+    const where = {};
+    if (role && validRoles.includes(role)) {
+      where.role = role;
+    }
+
+    const users = await prisma.user.findMany({
+      where,
+      select: { id: true, name: true, email: true, role: true },
+      orderBy: { name: 'asc' },
+    });
+
+    return res.status(200).json({ users });
+  } catch (err) {
+    throw err;
+  }
+};
+
+module.exports = { register, volunteerRegister, login, me, getUsersByRole };

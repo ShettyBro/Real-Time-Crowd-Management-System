@@ -10,12 +10,14 @@ const { allowRoles } = require('../middleware/role');
 const {
   createFoodPackage,
   getFoodPackages,
+  deleteFoodPackage,
   createFoodStall,
   getFoodStalls,
   createMealSession,
   getMealSessions,
   getFoodRedemptions,
 } = require('../controllers/food.controller');
+
 
 // POST /api/food/packages — FOOD_MANAGER only
 router.post(
@@ -32,6 +34,10 @@ router.post(
 
 // GET /api/food/packages/fest/:festId — No auth (used by public registration page)
 router.get('/packages/fest/:festId', getFoodPackages);
+
+// DELETE /api/food/packages/:id — FOOD_MANAGER only
+router.delete('/packages/:id', authMiddleware, allowRoles('FOOD_MANAGER'), deleteFoodPackage);
+
 
 // POST /api/food/stalls — FOOD_MANAGER only
 router.post(

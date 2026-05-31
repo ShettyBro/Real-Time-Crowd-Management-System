@@ -104,10 +104,15 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-gray-100 text-center">
-            <p className="text-xs text-gray-400">
-              Are you a participant?{' '}
-              <span className="text-gray-500">Register for a fest by visiting the fest registration link.</span>
+          <div className="mt-6 pt-5 border-t border-gray-100 space-y-3">
+            <Link
+              to="/register"
+              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border-2 border-primary-200 text-primary-700 font-semibold text-sm hover:bg-primary-50 transition-colors"
+            >
+              New participant? Create Account →
+            </Link>
+            <p className="text-xs text-gray-400 text-center">
+              Volunteering? Use the volunteer link shared by your fest team.
             </p>
           </div>
         </div>
@@ -127,3 +132,4 @@ export default function LoginPage() {
     </div>
   )
 }
+

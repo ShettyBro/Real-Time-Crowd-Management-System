@@ -347,9 +347,18 @@ const getQRPass = async (req, res) => {
       return res.status(404).json({ error: 'Not Found', message: 'Registration not found' });
     }
 
-    // Validate ownership
-    if (registration.participantId !== req.user.id) {
-      return res.status(403).json({ error: 'Forbidden', message: 'Access denied' });
+    // Access control:
+    // - PARTICIPANT: must own this registration
+    // - REGISTRATION_MANAGER: must be assigned to this fest
+    if (req.user.role === 'PARTICIPANT') {
+      if (registration.participantId !== req.user.id) {
+        return res.status(403).json({ error: 'Forbidden', message: 'Access denied' });
+      }
+    } else if (req.user.role === 'REGISTRATION_MANAGER') {
+      const isAssigned = await verifyRegManagerForFest(req.user.id, registration.festId);
+      if (!isAssigned) {
+        return res.status(403).json({ error: 'Forbidden', message: 'You are not the Registration Manager for this fest' });
+      }
     }
 
     if (registration.status !== 'APPROVED') {

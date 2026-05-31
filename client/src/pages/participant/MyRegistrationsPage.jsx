@@ -41,7 +41,8 @@ function QRModal({ registration, onClose }) {
           <p className="text-red-500 text-sm text-center">{error}</p>
         ) : (
           <div className="flex flex-col items-center gap-4">
-            <QRDisplay qrValue={qrData?.qrString} size={220} />
+            <QRDisplay qrValue={qrData?.registration?.qrCode} label={`Registration #${qrData?.registration?.id}`} size={220} />
+
             <div className="w-full bg-gray-50 rounded-xl p-3 text-xs text-gray-600 space-y-1">
               <p><strong>Events:</strong> {registration.registrationSubEvents?.map(rse => rse.subEvent?.title).join(', ')}</p>
               {registration.foodPackage && <p><strong>Food:</strong> {registration.foodPackage.name}</p>}

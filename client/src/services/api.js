@@ -42,6 +42,12 @@ export const auth = {
   me: () => api.get('/auth/me'),
 }
 
+// ─── Users (admin) ───────────────────────────────────────────────────────────
+
+export const users = {
+  getByRole: (role) => api.get('/auth/users', { params: { role } }),
+}
+
 // ─── Fests ───────────────────────────────────────────────────────────────────
 
 export const fests = {
@@ -53,6 +59,8 @@ export const fests = {
   assignZone: (id, data) => api.post(`/fests/${id}/assign-zone`, data),
   removeZone: (festId, zoneId) => api.delete(`/fests/${festId}/zones/${zoneId}`),
   assignManager: (id, data) => api.post(`/fests/${id}/assign-manager`, data),
+  removeManager: (festId, role) => api.delete(`/fests/${festId}/managers/${role}`),
+  createAndAssignManager: (id, data) => api.post(`/fests/${id}/create-assign-manager`, data),
   getZones: (id) => api.get(`/fests/${id}/zones`),
 }
 
@@ -100,6 +108,7 @@ export const volunteers = {
 export const food = {
   createPackage: (data) => api.post('/food/packages', data),
   getPackages: (festId) => api.get(`/food/packages/fest/${festId}`),
+  deletePackage: (id) => api.delete(`/food/packages/${id}`),
   createStall: (data) => api.post('/food/stalls', data),
   getStalls: (festId) => api.get(`/food/stalls/fest/${festId}`),
   createSession: (data) => api.post('/food/sessions', data),

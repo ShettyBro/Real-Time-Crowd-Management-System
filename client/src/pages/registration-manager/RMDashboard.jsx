@@ -48,11 +48,12 @@ export default function RMDashboard() {
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Pending', value: pending.length, color: 'bg-yellow-50 text-yellow-700' },
+          { label: 'Pending', value: d.pendingCount ?? pending.length, color: 'bg-yellow-50 text-yellow-700' },
           { label: 'Approved', value: d.approvedCount, color: 'bg-green-50 text-green-700' },
           { label: 'Rejected', value: d.rejectedCount, color: 'bg-red-50 text-red-700' },
           { label: "Today's Registrations", value: d.todayRegistrations, color: 'bg-primary-50 text-primary-700' },
         ].map(s => (
+
           <div key={s.label} className="stat-card">
             <div className={`w-10 h-10 rounded-xl ${s.color} flex items-center justify-center mb-2`}>
               <ClipboardList className="w-5 h-5" />
@@ -89,7 +90,8 @@ export default function RMDashboard() {
                   <tr key={reg.id}>
                     <td className="font-medium">{reg.participant?.name}</td>
                     <td className="text-gray-500 text-xs">{reg.participant?.email}</td>
-                    <td className="font-semibold">₹{reg.totalAmount}</td>
+                    <td className="font-semibold">₹{parseFloat(reg.totalAmount || 0).toFixed(2).replace(/\.00$/, '')}</td>
+
                     <td className="font-mono text-xs text-gray-500">{reg.payment?.utrNumber || '—'}</td>
                     <td className="text-gray-400 text-xs">{new Date(reg.registeredAt).toLocaleDateString()}</td>
                     <td>

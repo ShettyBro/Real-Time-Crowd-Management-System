@@ -6,7 +6,9 @@ const express = require('express');
 const { body } = require('express-validator');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth');
-const { register, volunteerRegister, login, me } = require('../controllers/auth.controller');
+const { allowRoles } = require('../middleware/role');
+const { register, volunteerRegister, login, me, getUsersByRole } = require('../controllers/auth.controller');
+
 
 // POST /api/auth/register
 router.post(
@@ -50,4 +52,8 @@ router.post(
 // GET /api/auth/me
 router.get('/me', authMiddleware, me);
 
+// GET /api/auth/users?role=EVENT_MANAGER  (admin only)
+router.get('/users', authMiddleware, allowRoles('ADMIN'), getUsersByRole);
+
 module.exports = router;
+
