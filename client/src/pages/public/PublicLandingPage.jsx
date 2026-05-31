@@ -124,15 +124,15 @@ export default function PublicLandingPage() {
 
                   <div className="flex gap-2">
                     <Link
-                      to={`/register/${fest.slug}`}
+                      to="/register"
                       className="btn-primary flex-1 justify-center text-sm"
                     >
                       Register <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <Link
-                      to={`/volunteer/${fest.slug}`}
+                      to="/login"
                       className="btn-secondary text-sm px-3"
-                      title="Apply as Volunteer"
+                      title="Sign in as Volunteer"
                     >
                       Volunteer
                     </Link>
