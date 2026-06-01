@@ -19,14 +19,26 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Response interceptor — handle 401
+// Response interceptor — handle 401 (token expired / invalid)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      // Determine where to send the user based on their role
+      let redirectTo = '/login'
+      try {
+        const storedUser = JSON.parse(localStorage.getItem('user') || 'null')
+        if (storedUser?.role === 'VOLUNTEER') {
+          redirectTo = '/volunteer-login'
+        }
+      } catch (_) {
+        // ignore parse errors
+      }
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+      localStorage.removeItem('festManager')
+      localStorage.removeItem('volunteer')
+      window.location.href = redirectTo
     }
     return Promise.reject(error)
   }

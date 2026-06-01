@@ -1,40 +1,57 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth, DASHBOARD_ROUTES } from '../../context/AuthContext'
 import { Eye, EyeOff, QrCode, AlertCircle, Loader2 } from 'lucide-react'
 
-const DASHBOARD_ROUTES = {
-  ADMIN: '/admin/dashboard',
-  EVENT_MANAGER: '/em/dashboard',
-  REGISTRATION_MANAGER: '/rm/dashboard',
-  FOOD_MANAGER: '/fm/dashboard',
-  VOLUNTEER: '/volunteer/dashboard',
-  PARTICIPANT: '/participant/dashboard',
-}
-
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail]     = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const { login } = useAuth()
+  const [loading, setLoading]   = useState(false)
+  const [error, setError]       = useState('')
+
+  const { login, user, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+
+  // ── If already logged in, redirect to the correct dashboard ───────────────
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user) {
+      // Volunteers should use /volunteer-login — redirect them there for clarity
+      if (user.role === 'VOLUNTEER') {
+        navigate('/volunteer/dashboard', { replace: true })
+      } else {
+        navigate(DASHBOARD_ROUTES[user.role] || '/login', { replace: true })
+      }
+    }
+  }, [user, isAuthenticated, authLoading, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const { user } = await login(email, password)
-      navigate(DASHBOARD_ROUTES[user.role] || '/login')
+      const { user: loggedInUser } = await login(email, password)
+
+      // Volunteers using main login — redirect them to volunteer dashboard
+      navigate(DASHBOARD_ROUTES[loggedInUser.role] || '/login', { replace: true })
     } catch (err) {
-      const msg = err.response?.data?.message || 'Login failed. Please check your credentials.'
-      setError(msg)
+      setError(err.response?.data?.message || 'Login failed. Please check your credentials.')
     } finally {
       setLoading(false)
     }
   }
+
+  // Show spinner while auth initialises (prevents flash of login form)
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      </div>
+    )
+  }
+
+  // Already authenticated — show nothing (useEffect will redirect)
+  if (isAuthenticated) return null
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-indigo-50 flex items-center justify-center px-4">
@@ -70,6 +87,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoFocus
+                disabled={loading}
               />
             </div>
 
@@ -83,6 +101,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  disabled={loading}
                 />
                 <button
                   type="button"
@@ -99,7 +118,7 @@ export default function LoginPage() {
               disabled={loading}
               className="btn-primary w-full justify-center py-2.5 text-base mt-2"
             >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
@@ -135,4 +154,3 @@ export default function LoginPage() {
     </div>
   )
 }
-

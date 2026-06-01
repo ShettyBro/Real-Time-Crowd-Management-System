@@ -4,7 +4,7 @@ import { auth as authApi } from '../services/api'
 
 const AuthContext = createContext(null)
 
-const DASHBOARD_ROUTES = {
+export const DASHBOARD_ROUTES = {
   ADMIN: '/admin/dashboard',
   EVENT_MANAGER: '/em/dashboard',
   REGISTRATION_MANAGER: '/rm/dashboard',
@@ -13,13 +13,19 @@ const DASHBOARD_ROUTES = {
   PARTICIPANT: '/participant/dashboard',
 }
 
+// Where each role goes when they log out / not authenticated
+export const LOGIN_ROUTES = {
+  VOLUNTEER: '/volunteer-login',
+  default: '/login',
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [token, setToken] = useState(localStorage.getItem('token'))
+  const [user, setUser]     = useState(null)
+  const [token, setToken]   = useState(() => localStorage.getItem('token'))
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 
-  // Restore session on mount
+  // ── Restore session on mount (validate token with /me) ────────────────────
   useEffect(() => {
     const storedToken = localStorage.getItem('token')
     if (storedToken) {
@@ -30,8 +36,8 @@ export function AuthProvider({ children }) {
           setToken(storedToken)
         })
         .catch(() => {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
+          // Token expired / invalid — clear everything
+          clearStorage()
           setToken(null)
           setUser(null)
         })
@@ -41,15 +47,14 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // ── login ─────────────────────────────────────────────────────────────────
   const login = async (email, password) => {
     const res = await authApi.login({ email, password })
     const { token: newToken, user: newUser } = res.data
+
     localStorage.setItem('token', newToken)
     localStorage.setItem('user', JSON.stringify(newUser))
-    setToken(newToken)
-    setUser(newUser)
 
-    // Store extra data for manager roles
     if (res.data.festManager) {
       localStorage.setItem('festManager', JSON.stringify(res.data.festManager))
     }
@@ -57,17 +62,28 @@ export function AuthProvider({ children }) {
       localStorage.setItem('volunteer', JSON.stringify(res.data.volunteer))
     }
 
+    setToken(newToken)
+    setUser(newUser)
+
     return { user: newUser, dashboardRoute: DASHBOARD_ROUTES[newUser.role] }
   }
 
-  const logout = () => {
+  // ── logout ────────────────────────────────────────────────────────────────
+  const logout = (role) => {
+    clearStorage()
+    setToken(null)
+    setUser(null)
+    // Volunteers go back to volunteer login; everyone else goes to main login
+    const targetRole = role || user?.role
+    navigate(targetRole === 'VOLUNTEER' ? '/volunteer-login' : '/login')
+  }
+
+  // ── clearStorage helper ───────────────────────────────────────────────────
+  const clearStorage = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem('festManager')
     localStorage.removeItem('volunteer')
-    setToken(null)
-    setUser(null)
-    navigate('/login')
   }
 
   const isAuthenticated = !!user && !!token
