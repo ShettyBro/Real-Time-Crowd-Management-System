@@ -419,17 +419,4 @@ npm run preview      # Preview production build
 
 ---
 
-## 📄 License
-
-This project is built as an **M.Tech Final Year Project** by the BeTech team.  
-For academic and educational use.
-
----
-
-<div align="center">
-
-Made with ❤️ by **BeTech Team** · M.Tech Final Year Project
-
-⭐ Star this repo if it helped you!
-
 </div>
