@@ -182,9 +182,14 @@ const scan = async (req, res) => {
       });
 
       if (todayEntries > todayExits) {
-        return res.status(400).json({
-          error: 'Bad Request',
-          message: 'Already inside venue. Exit first before re-entry.',
+        return res.status(200).json({
+          success: false,
+          scanStatus: 'ALREADY_DONE',
+          message: 'Already inside venue',
+          detail: 'This participant has already entered and not yet exited. They must exit before re-entry.',
+          participantName,
+          zoneName,
+          scanType: 'ENTRY',
         });
       }
 
@@ -221,9 +226,14 @@ const scan = async (req, res) => {
       });
 
       if (!anyEntryToday) {
-        return res.status(400).json({
-          error: 'Bad Request',
-          message: 'No entry record found for today. Cannot record exit.',
+        return res.status(200).json({
+          success: false,
+          scanStatus: 'ALREADY_DONE',
+          message: 'No entry record found',
+          detail: 'This participant has no entry record for today. They must enter before exiting.',
+          participantName,
+          zoneName,
+          scanType: 'EXIT',
         });
       }
 
@@ -259,9 +269,14 @@ const scan = async (req, res) => {
       });
 
       if (existingAttendance) {
-        return res.status(400).json({
-          error: 'Bad Request',
-          message: 'Attendance already marked for this zone',
+        return res.status(200).json({
+          success: false,
+          scanStatus: 'ALREADY_DONE',
+          message: 'Attendance already marked',
+          detail: 'This participant has already been marked present in this zone.',
+          participantName,
+          zoneName,
+          scanType: 'ATTENDANCE',
         });
       }
 
@@ -363,9 +378,15 @@ const scan = async (req, res) => {
       });
 
       if (existingRedemption) {
-        return res.status(400).json({
-          error: 'Bad Request',
-          message: `Meal already redeemed for "${activeSession.name}" session`,
+        return res.status(200).json({
+          success: false,
+          scanStatus: 'ALREADY_DONE',
+          message: `Meal already redeemed`,
+          detail: `This participant already collected their "${activeSession.name}" meal for this session.`,
+          participantName,
+          zoneName,
+          scanType: 'FOOD',
+          mealName: activeSession.name,
         });
       }
 
