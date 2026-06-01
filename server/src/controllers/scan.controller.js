@@ -47,17 +47,37 @@ const scan = async (req, res) => {
     return res.status(400).json({ error: 'Bad Request', message: 'qrData is required' });
   }
 
-  // ── Step 1: Parse QR data ──────────────────────────────────────────────────
-  let parsedQR;
-  try {
-    parsedQR = typeof qrData === 'string' ? JSON.parse(qrData) : qrData;
-  } catch {
-    return res.status(400).json({ error: 'Bad Request', message: 'Invalid QR Code — cannot parse data' });
+  // ── Step 1: Parse QR data ──────────────────────────────────────────────────────
+  // Supports two formats:
+  //   1. DB format (current): "QR-{participantId}-{registrationId}-{hex}"  e.g. "QR-27-8-01eec052"
+  //   2. Legacy JSON format:  "{\"participantId\":27,\"registrationId\":8}"
+  let participantId, registrationId, rawQrCode;
+
+  const qrStr = typeof qrData === 'string' ? qrData.trim() : '';
+
+  if (qrStr.startsWith('QR-')) {
+    // ── DB format: QR-{pId}-{rId}-{hex} ──────────────────────────────────────
+    const parts = qrStr.split('-');
+    // parts: ['QR', '{pId}', '{rId}', '{hex}']
+    if (parts.length < 4 || isNaN(parts[1]) || isNaN(parts[2])) {
+      return res.status(400).json({ error: 'Bad Request', message: 'Invalid QR Code format' });
+    }
+    participantId = parseInt(parts[1]);
+    registrationId = parseInt(parts[2]);
+    rawQrCode = qrStr; // we’ll verify this against the DB value
+  } else {
+    // ── Legacy JSON format ────────────────────────────────────────────────────
+    try {
+      const parsedQR = typeof qrData === 'object' ? qrData : JSON.parse(qrStr);
+      participantId = parseInt(parsedQR.participantId);
+      registrationId = parseInt(parsedQR.registrationId);
+      rawQrCode = null; // no integrity check for legacy JSON
+    } catch {
+      return res.status(400).json({ error: 'Bad Request', message: 'Invalid QR Code — cannot parse data' });
+    }
   }
 
-  const { participantId, registrationId } = parsedQR;
-
-  if (!participantId || !registrationId) {
+  if (!participantId || !registrationId || isNaN(participantId) || isNaN(registrationId)) {
     return res.status(400).json({ error: 'Bad Request', message: 'Invalid QR Code — missing required fields' });
   }
 
@@ -112,6 +132,12 @@ const scan = async (req, res) => {
 
     if (registration.participantId !== parseInt(participantId)) {
       return res.status(400).json({ error: 'Bad Request', message: 'Invalid QR — participant mismatch' });
+    }
+
+    // ── QR Code integrity check (DB format only) ─────────────────────────────
+    // Verify the full QR string matches the one stored in the DB
+    if (rawQrCode && registration.qrCode && rawQrCode !== registration.qrCode) {
+      return res.status(400).json({ error: 'Bad Request', message: 'Invalid QR — QR code does not match registration' });
     }
 
     if (registration.status !== 'APPROVED') {
