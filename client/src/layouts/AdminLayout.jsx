@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
-  LayoutDashboard, Calendar, MapPin, Users, LogOut, Menu, X, ChevronRight
+  LayoutDashboard, Calendar, MapPin, Users, LogOut, Menu, X, ChevronRight, Activity
 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -10,6 +10,7 @@ const navLinks = [
   { to: '/admin/fests', label: 'Fests', icon: Calendar },
   { to: '/admin/zones', label: 'Zones', icon: MapPin },
   { to: '/admin/managers', label: 'Managers', icon: Users },
+  { to: '/admin/crowd', label: 'Live Crowd', icon: Activity },
 ]
 
 export default function AdminLayout() {

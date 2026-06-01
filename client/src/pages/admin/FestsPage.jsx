@@ -137,8 +137,9 @@ export default function FestsPage() {
                     </td>
                     <td className="text-gray-600">{fest.department || '—'}</td>
                     <td className="text-gray-600 text-xs">
-                      {new Date(fest.startDate).toLocaleDateString('en-IN')} –{' '}
-                      {new Date(fest.endDate).toLocaleDateString('en-IN')}
+                      {fest.startDate ? new Date(fest.startDate).toLocaleDateString('en-IN') : '—'}
+                      {fest.startDate && fest.endDate ? ' – ' : ''}
+                      {fest.endDate ? new Date(fest.endDate).toLocaleDateString('en-IN') : ''}
                     </td>
                     <td className="text-gray-600">{fest._count?.subEvents ?? 0}</td>
                     <td>

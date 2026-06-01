@@ -89,9 +89,9 @@ export default function ScannerPage() {
         </div>
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 opacity-80" />
-          <p className="text-base font-semibold">{assignment.festZone?.zone?.name}</p>
+          <p className="text-base font-semibold">{assignment.zone?.name}</p>
         </div>
-        <p className="text-xs text-white/70 mt-1">{assignmentData?.volunteer?.user?.name}</p>
+        <p className="text-xs text-white/70 mt-1">{assignmentData?.volunteer?.name}</p>
       </div>
 
       {/* Scanner */}
@@ -113,7 +113,7 @@ export default function ScannerPage() {
             <CheckCircle className="w-7 h-7 text-green-500 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-green-800 text-base">
-                {scanResult.participant?.name || 'Participant'}
+                {scanResult.participantName || 'Participant'}
               </p>
               <p className="text-green-700 text-sm mt-0.5">{scanResult.message}</p>
               <p className="text-green-500 text-xs mt-2">✓ Auto-dismissing in 3s...</p>

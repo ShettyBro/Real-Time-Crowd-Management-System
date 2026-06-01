@@ -72,7 +72,7 @@ export default function VolunteerApplyPage() {
           Your volunteer application for <strong>{fest?.name}</strong> has been submitted successfully.
           Please wait for the Event Manager to approve your application. You can then login to check your status.
         </p>
-        <Link to="/login" className="btn-primary w-full justify-center">Go to Login</Link>
+        <Link to="/volunteer-login" className="btn-primary w-full justify-center">Go to Volunteer Login</Link>
       </div>
     </div>
   )
@@ -133,7 +133,7 @@ export default function VolunteerApplyPage() {
 
           <p className="text-center text-sm text-gray-500 mt-5">
             Already applied?{' '}
-            <Link to="/login" className="text-primary-600 font-medium hover:underline">Sign in</Link>
+            <Link to="/volunteer-login" className="text-primary-600 font-medium hover:underline">Sign in</Link>
           </p>
         </div>
       </div>

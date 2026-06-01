@@ -146,7 +146,7 @@ const getMyRegistrations = async (req, res) => {
       where: { participantId: req.user.id },
       orderBy: { registeredAt: 'desc' },
       include: {
-        fest: { select: { id: true, name: true, slug: true, startDate: true, endDate: true, status: true } },
+        fest: { select: { id: true, name: true, slug: true, startDate: true, endDate: true, status: true, department: true } },
         foodPackage: true,
         payment: true,
         registrationSubEvents: {

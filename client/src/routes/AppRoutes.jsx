@@ -13,6 +13,7 @@ import RegisterPage from '../pages/auth/RegisterPage'
 import PublicLandingPage from '../pages/public/PublicLandingPage'
 import ParticipantRegisterPage from '../pages/public/ParticipantRegisterPage'
 import VolunteerApplyPage from '../pages/public/VolunteerApplyPage'
+import VolunteerLoginPage from '../pages/auth/VolunteerLoginPage'
 
 
 
@@ -24,6 +25,7 @@ import EditFestPage from '../pages/admin/EditFestPage'
 import ZonesPage from '../pages/admin/ZonesPage'
 import ManagersPage from '../pages/admin/ManagersPage'
 import FestZonesPage from '../pages/admin/FestZonesPage'
+import LiveCrowdPage from '../pages/admin/LiveCrowdPage'
 
 // Event Manager pages
 import EMDashboard from '../pages/event-manager/EMDashboard'
@@ -40,11 +42,13 @@ import FMDashboard from '../pages/food-manager/FMDashboard'
 import FoodPackagesPage from '../pages/food-manager/FoodPackagesPage'
 import StallsPage from '../pages/food-manager/StallsPage'
 import MealSessionsPage from '../pages/food-manager/MealSessionsPage'
+import FoodRedemptionsPage from '../pages/food-manager/FoodRedemptionsPage'
 
 
 // Volunteer pages
 import VolunteerDashboard from '../pages/volunteer/VolunteerDashboard'
 import ScannerPage from '../pages/volunteer/ScannerPage'
+import VolunteerHistoryPage from '../pages/volunteer/VolunteerHistoryPage'
 
 // Participant pages
 import ParticipantDashboard from '../pages/participant/ParticipantDashboard'
@@ -62,6 +66,7 @@ export default function AppRoutes() {
       <Route path="/fests" element={<PublicLandingPage />} />
       <Route path="/register/:slug" element={<ParticipantRegisterPage />} />
       <Route path="/volunteer/:slug" element={<VolunteerApplyPage />} />
+      <Route path="/volunteer-login" element={<VolunteerLoginPage />} />
 
 
 
@@ -75,6 +80,7 @@ export default function AppRoutes() {
           <Route path="/admin/fests/:id/zones" element={<FestZonesPage />} />
           <Route path="/admin/zones" element={<ZonesPage />} />
           <Route path="/admin/managers" element={<ManagersPage />} />
+          <Route path="/admin/crowd" element={<LiveCrowdPage />} />
         </Route>
       </Route>
 
@@ -103,6 +109,7 @@ export default function AppRoutes() {
           <Route path="/fm/packages" element={<FoodPackagesPage />} />
           <Route path="/fm/stalls" element={<StallsPage />} />
           <Route path="/fm/sessions" element={<MealSessionsPage />} />
+          <Route path="/fm/redemptions" element={<FoodRedemptionsPage />} />
         </Route>
       </Route>
 
@@ -112,6 +119,7 @@ export default function AppRoutes() {
         <Route element={<VolunteerLayout />}>
           <Route path="/volunteer/dashboard" element={<VolunteerDashboard />} />
           <Route path="/volunteer/scanner" element={<ScannerPage />} />
+          <Route path="/volunteer/history" element={<VolunteerHistoryPage />} />
         </Route>
       </Route>
 

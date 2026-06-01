@@ -2,7 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
   LayoutDashboard, Calendar, Users, ClipboardList,
-  UtensilsCrossed, Coffee, Package, LogOut, Menu, X, ChevronRight
+  UtensilsCrossed, Coffee, Package, LogOut, Menu, X, ChevronRight, Receipt
 } from 'lucide-react'
 
 import { useState } from 'react'
@@ -23,6 +23,7 @@ const navByRole = {
     { to: '/fm/packages', label: 'Food Packages', icon: Package },
     { to: '/fm/stalls', label: 'Stalls', icon: UtensilsCrossed },
     { to: '/fm/sessions', label: 'Meal Sessions', icon: Coffee },
+    { to: '/fm/redemptions', label: 'Redemptions', icon: Receipt },
   ],
 
 }

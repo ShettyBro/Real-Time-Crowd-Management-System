@@ -111,9 +111,12 @@ export default function LoginPage() {
             >
               New participant? Create Account →
             </Link>
-            <p className="text-xs text-gray-400 text-center">
-              Volunteering? Use the volunteer link shared by your fest team.
-            </p>
+            <Link
+              to="/volunteer-login"
+              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border-2 border-gray-200 text-gray-600 font-semibold text-sm hover:bg-gray-50 transition-colors"
+            >
+              Volunteer? Sign in here →
+            </Link>
           </div>
         </div>
 

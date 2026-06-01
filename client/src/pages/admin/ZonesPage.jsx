@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { zones as zonesApi } from '../../services/api'
 import { Loader2, Plus, Edit2, Trash2, AlertCircle, Check, X } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 function ZoneRow({ zone, onDelete }) {
   const [editing, setEditing] = useState(false)
@@ -112,7 +113,7 @@ export default function ZonesPage() {
       qc.invalidateQueries({ queryKey: ['zones'] })
       setDeleteConfirm(null)
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete zone')
+      toast.error(err.response?.data?.message || 'Failed to delete zone')
     } finally {
       setDeleting(false)
     }

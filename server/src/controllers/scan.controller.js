@@ -6,8 +6,7 @@
 
 const prisma = require('../config/db');
 
-// ─── Helper: Get start/end of today (IST-safe, using UTC midnight boundaries) ──
-
+// ─── Shared helper: today boundaries (IST-safe) ────────────────────────────────
 const getTodayBoundary = () => {
   const now = new Date();
   const today = new Date(now);
@@ -387,15 +386,47 @@ const scan = async (req, res) => {
 
 // ─── getAssignment ────────────────────────────────────────────────────────────
 
-const getAssignment = async (req, res) => {
+const getAssignment = async (req, res, next) => {
   try {
     const volunteer = await prisma.volunteer.findFirst({
-      where: { userId: req.user.id, status: 'APPROVED' },
-      include: { fest: { select: { id: true, name: true, slug: true } } },
+      where: { userId: req.user.id },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        fest: { select: { id: true, name: true, slug: true } },
+      },
     });
 
     if (!volunteer) {
-      return res.status(404).json({ error: 'Not Found', message: 'No approved volunteer profile found' });
+      return res.status(404).json({ error: 'Not Found', message: 'No volunteer profile found' });
+    }
+
+    // Return pending status clearly so dashboard can show correct message
+    if (volunteer.status === 'PENDING') {
+      return res.status(200).json({
+        status: 'PENDING',
+        message: 'Your application is pending approval by the Event Manager.',
+        volunteer: {
+          id: volunteer.id,
+          name: volunteer.user.name,
+          domain: volunteer.domain,
+          festName: volunteer.fest?.name,
+        },
+        assignment: null,
+      });
+    }
+
+    if (volunteer.status === 'REJECTED') {
+      return res.status(200).json({
+        status: 'REJECTED',
+        message: 'Your volunteer application was rejected.',
+        volunteer: {
+          id: volunteer.id,
+          name: volunteer.user.name,
+          domain: volunteer.domain,
+          festName: volunteer.fest?.name,
+        },
+        assignment: null,
+      });
     }
 
     const assignment = await prisma.volunteerAssignment.findUnique({
@@ -411,21 +442,26 @@ const getAssignment = async (req, res) => {
 
     if (!assignment) {
       return res.status(200).json({
-        message: 'You are approved but not yet assigned to a zone',
+        status: 'APPROVED_NOT_ASSIGNED',
+        message: 'You are approved but not yet assigned to a zone. Contact your Event Manager.',
         volunteer: {
           id: volunteer.id,
+          name: volunteer.user.name,
           domain: volunteer.domain,
-          festName: volunteer.fest.name,
+          festName: volunteer.fest?.name,
+          festId: volunteer.festId,
         },
         assignment: null,
       });
     }
 
     return res.status(200).json({
+      status: 'ASSIGNED',
       volunteer: {
         id: volunteer.id,
+        name: volunteer.user.name,
         domain: volunteer.domain,
-        festName: volunteer.fest.name,
+        festName: volunteer.fest?.name,
         festId: volunteer.festId,
       },
       assignment: {
@@ -437,7 +473,7 @@ const getAssignment = async (req, res) => {
       },
     });
   } catch (err) {
-    throw err;
+    next(err);
   }
 };
 

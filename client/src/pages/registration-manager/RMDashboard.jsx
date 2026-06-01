@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { dashboard, registrations as registrationsApi } from '../../services/api'
 import { Loader2, Check, X, ClipboardList } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import toast from 'react-hot-toast'
 
 export default function RMDashboard() {
   const qc = useQueryClient()
@@ -16,7 +17,9 @@ export default function RMDashboard() {
       await registrationsApi.approve(id)
       qc.invalidateQueries({ queryKey: ['rm-dashboard'] })
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to approve')
+      toast.error(err.response?.data?.message || 'Failed to approve')
+    } finally {
+      setActionLoading(false)
     }
   }
 
@@ -25,7 +28,7 @@ export default function RMDashboard() {
       await registrationsApi.reject(id)
       qc.invalidateQueries({ queryKey: ['rm-dashboard'] })
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to reject')
+      toast.error(err.response?.data?.message || 'Failed to reject')
     }
   }
 

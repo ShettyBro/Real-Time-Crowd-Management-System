@@ -288,10 +288,94 @@ const getMyAssignment = async (req, res) => {
   }
 };
 
+// ─── deleteVolunteer ──────────────────────────────────────────────────────
+
+const deleteVolunteer = async (req, res, next) => {
+  const { id } = req.params;
+  try {
+    const volunteer = await prisma.volunteer.findUnique({
+      where: { id: parseInt(id) },
+      include: {
+        fest: { select: { id: true } },
+        assignment: true,
+      },
+    });
+
+    if (!volunteer) {
+      return res.status(404).json({ error: 'Not Found', message: 'Volunteer not found' });
+    }
+
+    // Only allow EVENT_MANAGER to delete volunteers from their own fest
+    const festManager = await prisma.festManager.findFirst({
+      where: { userId: req.user.id, festId: volunteer.festId, role: 'EVENT_MANAGER' },
+    });
+    if (!festManager) {
+      return res.status(403).json({ error: 'Forbidden', message: 'You are not the Event Manager for this fest' });
+    }
+
+    // Delete assignment first if exists
+    if (volunteer.assignment) {
+      await prisma.volunteerAssignment.delete({ where: { volunteerId: volunteer.id } });
+    }
+
+    await prisma.volunteer.delete({ where: { id: volunteer.id } });
+
+    return res.status(200).json({ message: 'Volunteer removed successfully' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
+const getScanHistory = async (req, res, next) => {
+  try {
+    const volunteer = await prisma.volunteer.findFirst({
+      where: { userId: req.user.id },
+    });
+    if (!volunteer) {
+      return res.status(404).json({ error: 'Not Found', message: 'Volunteer profile not found' });
+    }
+
+    const logs = await prisma.scanLog.findMany({
+      where: { scannedById: req.user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        participant: { select: { id: true, name: true, email: true } },
+        registration: {
+          include: {
+            fest: { select: { id: true, name: true } },
+          },
+        },
+        festZone: {
+          include: { zone: { select: { id: true, name: true } } },
+        },
+      },
+    });
+
+    const formatted = logs.map((log) => ({
+      id: log.id,
+      scanType: log.scanType,
+      timestamp: log.createdAt,
+      participant: log.participant
+        ? { id: log.participant.id, name: log.participant.name, email: log.participant.email }
+        : null,
+      fest: log.registration?.fest?.name || null,
+      zone: log.festZone?.zone?.name || null,
+    }));
+
+    return res.status(200).json({ scanHistory: formatted });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getFestVolunteers,
   approveVolunteer,
   rejectVolunteer,
   assignVolunteer,
   getMyAssignment,
+  getScanHistory,
+  deleteVolunteer,
 };

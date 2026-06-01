@@ -98,10 +98,12 @@ export const registrations = {
 
 export const volunteers = {
   getMyAssignment: () => api.get('/volunteers/my-assignment'),
+  getScanHistory: () => api.get('/volunteers/scan-history'),
   getFestVolunteers: (festId) => api.get(`/volunteers/fest/${festId}`),
   approve: (id) => api.put(`/volunteers/${id}/approve`),
   reject: (id) => api.put(`/volunteers/${id}/reject`),
   assign: (id, data) => api.post(`/volunteers/${id}/assign`, data),
+  delete: (id) => api.delete(`/volunteers/${id}`),
 }
 
 // ─── Food ────────────────────────────────────────────────────────────────────

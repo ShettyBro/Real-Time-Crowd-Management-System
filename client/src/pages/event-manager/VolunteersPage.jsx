@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { volunteers as volunteersApi, fests as festsApi, dashboard } from '../../services/api'
-import { Loader2, Check, X, UserCog, AlertCircle } from 'lucide-react'
+import { Loader2, Check, X, UserCog, AlertCircle, Trash2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 const DOMAIN_SCAN_TYPES = {
   SECURITY: ['ENTRY', 'EXIT'],
@@ -79,6 +80,8 @@ export default function VolunteersPage() {
   const qc = useQueryClient()
   const [tab, setTab] = useState('pending')
   const [assignModal, setAssignModal] = useState(null)
+  const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const { data: dashData } = useQuery({
     queryKey: ['em-dashboard'],
@@ -102,8 +105,9 @@ export default function VolunteersPage() {
     try {
       await volunteersApi.approve(id)
       qc.invalidateQueries({ queryKey: ['volunteers', festId] })
+      toast.success('Volunteer approved!')
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed')
+      toast.error(err.response?.data?.message || 'Failed to approve volunteer')
     }
   }
 
@@ -111,8 +115,24 @@ export default function VolunteersPage() {
     try {
       await volunteersApi.reject(id)
       qc.invalidateQueries({ queryKey: ['volunteers', festId] })
+      toast.success('Volunteer rejected.')
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed')
+      toast.error(err.response?.data?.message || 'Failed to reject volunteer')
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!deleteConfirm) return
+    setDeleting(true)
+    try {
+      await volunteersApi.delete(deleteConfirm.id)
+      qc.invalidateQueries({ queryKey: ['volunteers', festId] })
+      setDeleteConfirm(null)
+      toast.success('Volunteer removed.')
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to remove volunteer')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -134,6 +154,31 @@ export default function VolunteersPage() {
           onClose={() => setAssignModal(null)}
           onSuccess={() => qc.invalidateQueries({ queryKey: ['volunteers', festId] })}
         />
+      )}
+
+      {/* Delete confirmation modal */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="card p-6 max-w-sm w-full">
+            <div className="flex items-start gap-3 mb-4">
+              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+              <div>
+                <h3 className="font-semibold">Remove Volunteer?</h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Remove <strong>{deleteConfirm.user?.name}</strong> from the volunteer list?
+                  This cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={handleDelete} disabled={deleting} className="btn-danger flex-1 justify-center">
+                {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {deleting ? 'Removing...' : 'Remove'}
+              </button>
+              <button onClick={() => setDeleteConfirm(null)} className="btn-secondary">Cancel</button>
+            </div>
+          </div>
+        </div>
       )}
 
       <div>
@@ -231,10 +276,15 @@ export default function VolunteersPage() {
                         ) : '—'}
                       </td>
                       <td>
-                        <button onClick={() => setAssignModal(v)} className="text-xs text-primary-600 hover:underline flex items-center gap-1">
-                          <UserCog className="w-3.5 h-3.5" />
-                          {v.assignment ? 'Reassign' : 'Assign'}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => setAssignModal(v)} className="text-xs text-primary-600 hover:underline flex items-center gap-1">
+                            <UserCog className="w-3.5 h-3.5" />
+                            {v.assignment ? 'Reassign' : 'Assign'}
+                          </button>
+                          <button onClick={() => setDeleteConfirm(v)} className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

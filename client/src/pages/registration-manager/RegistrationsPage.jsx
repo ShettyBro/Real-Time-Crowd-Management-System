@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { registrations as registrationsApi, dashboard } from '../../services/api'
 import QRDisplay from '../../components/QRDisplay'
-import { Loader2, Check, X, QrCode, AlertCircle, Eye, XCircle } from 'lucide-react'
+import { Loader2, Check, X, QrCode, AlertCircle, Eye, XCircle, Search } from 'lucide-react'
 
 const STATUS_TABS = ['ALL', 'PENDING', 'APPROVED', 'REJECTED']
 
@@ -72,6 +72,8 @@ export default function RegistrationsPage() {
   const [rejectConfirm, setRejectConfirm] = useState(null)
   const [qrModal, setQrModal] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [search, setSearch] = useState('')
 
   const { data: dashData, isError: dashError, error: dashErr } = useQuery({
     queryKey: ['rm-dashboard'],
@@ -86,17 +88,27 @@ export default function RegistrationsPage() {
     enabled: !!festId,
   })
 
-  const filteredRegs = regData?.filter(r => activeTab === 'ALL' || r.status === activeTab) || []
+  const searchedRegs = regData?.filter(r => {
+    if (!search) return true
+    const q = search.toLowerCase()
+    return (
+      r.participant?.name?.toLowerCase().includes(q) ||
+      r.participant?.email?.toLowerCase().includes(q) ||
+      r.payment?.utrNumber?.toLowerCase().includes(q)
+    )
+  }) || []
+  const filteredRegs = searchedRegs.filter(r => activeTab === 'ALL' || r.status === activeTab)
 
   const handleApprove = async () => {
     setActionLoading(true)
+    setActionError('')
     try {
       await registrationsApi.approve(approveConfirm.id)
       qc.invalidateQueries({ queryKey: ['fest-registrations', festId] })
       qc.invalidateQueries({ queryKey: ['rm-dashboard'] })
       setApproveConfirm(null)
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to approve')
+      setActionError(err.response?.data?.message || 'Failed to approve')
     } finally {
       setActionLoading(false)
     }
@@ -104,13 +116,14 @@ export default function RegistrationsPage() {
 
   const handleReject = async () => {
     setActionLoading(true)
+    setActionError('')
     try {
       await registrationsApi.reject(rejectConfirm.id)
       qc.invalidateQueries({ queryKey: ['fest-registrations', festId] })
       qc.invalidateQueries({ queryKey: ['rm-dashboard'] })
       setRejectConfirm(null)
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to reject')
+      setActionError(err.response?.data?.message || 'Failed to reject')
     } finally {
       setActionLoading(false)
     }
@@ -190,6 +203,18 @@ export default function RegistrationsPage() {
           </span>
           <span className="text-xs text-gray-400">Fest ID: {festId}</span>
         </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <input
+          type="text"
+          className="input-field pl-9"
+          placeholder="Search by name, email or UTR number…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
 
       {/* Tabs */}

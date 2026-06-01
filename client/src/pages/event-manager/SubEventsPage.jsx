@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { subEvents as subEventsApi, dashboard } from '../../services/api'
 import { Loader2, Plus, Edit2, Trash2, X, AlertCircle } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 function SubEventModal({ festId, subEvent, onClose, onSuccess }) {
   const [form, setForm] = useState({
@@ -125,7 +126,7 @@ export default function SubEventsPage() {
       qc.invalidateQueries({ queryKey: ['sub-events', festId] })
       setDeleteConfirm(null)
     } catch (err) {
-      alert(err.response?.data?.message || 'Cannot delete this sub-event')
+      toast.error(err.response?.data?.message || 'Cannot delete this sub-event')
     } finally {
       setDeleting(false)
     }
