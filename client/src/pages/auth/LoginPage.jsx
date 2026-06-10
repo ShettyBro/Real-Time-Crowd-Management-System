@@ -3,14 +3,19 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth, DASHBOARD_ROUTES } from '../../context/AuthContext'
 import { Eye, EyeOff, QrCode, AlertCircle, Loader2, Zap, ChevronDown } from 'lucide-react'
 
-// Demo accounts for quick testing
+// Demo accounts — must match prisma/seed.js exactly
 const DEMO_ACCOUNTS = {
-  admin: { email: 'admin@crowdmgmt.com', password: 'Admin@123', name: 'Admin' },
-  event_manager: { email: 'em@ignite.com', password: 'Manager@123', name: 'Event Manager' },
-  registration_manager: { email: 'rm@ignite.com', password: 'Manager@123', name: 'Reg Manager' },
-  food_manager: { email: 'fm@ignite.com', password: 'Manager@123', name: 'Food Manager' },
-  participant: { email: 'participant@test.com', password: 'Test@123', name: 'Participant' },
+  admin:                { email: 'admin@crowdmgmt.com',    password: 'Admin@123',   name: 'Admin',                   role: 'ADMIN' },
+  event_manager:        { email: 'em.ignite@college.edu',  password: 'Manager@123', name: 'Event Mgr (Ignite)',       role: 'EVENT_MANAGER' },
+  registration_manager: { email: 'rm.ignite@college.edu',  password: 'Manager@123', name: 'Reg Mgr (Ignite)',         role: 'REGISTRATION_MANAGER' },
+  food_manager:         { email: 'fm.ignite@college.edu',  password: 'Manager@123', name: 'Food Mgr (Ignite)',        role: 'FOOD_MANAGER' },
+  em_techfest:          { email: 'em.techfest@college.edu',password: 'Manager@123', name: 'Event Mgr (TechFest)',     role: 'EVENT_MANAGER' },
+  rm_techfest:          { email: 'rm.techfest@college.edu',password: 'Manager@123', name: 'Reg Mgr (TechFest)',       role: 'REGISTRATION_MANAGER' },
+  fm_techfest:          { email: 'fm.techfest@college.edu',password: 'Manager@123', name: 'Food Mgr (TechFest)',      role: 'FOOD_MANAGER' },
+  participant:          { email: 'aditya@student.edu',     password: 'Test@123',    name: 'Aditya (Participant)',     role: 'PARTICIPANT' },
+  participant2:         { email: 'karan@student.edu',      password: 'Test@123',    name: 'Karan (Participant)',      role: 'PARTICIPANT' },
 };
+
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')

@@ -6,12 +6,13 @@ import {
   ShieldCheck, ArrowLeft, Zap, ChevronDown,
 } from 'lucide-react'
 
-// Demo volunteer accounts
+// Demo volunteer accounts — must match prisma/seed.js exactly
 const DEMO_VOLUNTEERS = {
-  alpha: { email: 'volunteer_alpha@ignite.com', password: 'Volunteer@123', name: 'Volunteer Alpha' },
-  beta: { email: 'volunteer_beta@ignite.com', password: 'Volunteer@123', name: 'Volunteer Beta' },
-  gamma: { email: 'volunteer_gamma@ignite.com', password: 'Volunteer@123', name: 'Volunteer Gamma' },
+  sam:   { email: 'sam@volunteer.edu',   password: 'Vol@1234', name: 'Sam Thomas (Main Gate · ENTRY)' },
+  nisha: { email: 'nisha@volunteer.edu', password: 'Vol@1234', name: 'Nisha Patel (Food Court · ATTENDANCE)' },
+  tara:  { email: 'tara@volunteer.edu',  password: 'Vol@1234', name: 'Tara Menon (TechFest Gate · ENTRY)' },
 };
+
 
 export default function VolunteerLoginPage() {
   const [email, setEmail] = useState('')
