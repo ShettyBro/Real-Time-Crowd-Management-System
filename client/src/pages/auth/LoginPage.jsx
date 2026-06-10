@@ -1,17 +1,41 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth, DASHBOARD_ROUTES } from '../../context/AuthContext'
-import { Eye, EyeOff, QrCode, AlertCircle, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, QrCode, AlertCircle, Loader2, Zap, ChevronDown } from 'lucide-react'
+
+// Demo accounts for quick testing
+const DEMO_ACCOUNTS = {
+  admin: { email: 'admin@crowdmgmt.com', password: 'Admin@123', name: 'Admin' },
+  event_manager: { email: 'em@ignite.com', password: 'Manager@123', name: 'Event Manager' },
+  registration_manager: { email: 'rm@ignite.com', password: 'Manager@123', name: 'Reg Manager' },
+  food_manager: { email: 'fm@ignite.com', password: 'Manager@123', name: 'Food Manager' },
+  participant: { email: 'participant@test.com', password: 'Test@123', name: 'Participant' },
+};
 
 export default function LoginPage() {
-  const [email, setEmail]     = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [loading, setLoading]   = useState(false)
-  const [error, setError]       = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [showDemo, setShowDemo] = useState(false)
 
   const { login, user, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+
+  // Quick demo login handler
+  const handleDemoLogin = async (demoAccount) => {
+    setError('')
+    setLoading(true)
+    try {
+      await login(demoAccount.email, demoAccount.password)
+      navigate(DASHBOARD_ROUTES[user?.role] || '/login', { replace: true })
+    } catch (err) {
+      setError(err.response?.data?.message || 'Demo login failed')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   // ── If already logged in, redirect to the correct dashboard ───────────────
   useEffect(() => {
@@ -139,16 +163,44 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Demo credentials */}
-        <div className="mt-4 card p-4 bg-gray-50 border-gray-200">
-          <p className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Demo Credentials</p>
-          <div className="space-y-1 text-xs font-mono text-gray-600">
-            <p>Admin: admin@crowdmgmt.com / Admin@123</p>
-            <p>Event Mgr: em@ignite.com / Manager@123</p>
-            <p>Reg Mgr: rm@ignite.com / Manager@123</p>
-            <p>Food Mgr: fm@ignite.com / Manager@123</p>
-            <p>Participant: participant@test.com / Test@123</p>
-          </div>
+        {/* Demo credentials with quick login buttons */}
+        <div className="mt-4 card overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
+          <button
+            onClick={() => setShowDemo(!showDemo)}
+            className="w-full flex items-center justify-between px-4 py-3 hover:bg-blue-100/50 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-blue-600" />
+              <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide">Quick Demo Login</p>
+            </div>
+            <ChevronDown className={`w-4 h-4 text-blue-600 transition-transform ${showDemo ? 'rotate-180' : ''}`} />
+          </button>
+
+          {showDemo && (
+            <div className="border-t border-blue-200 px-4 py-3 space-y-2">
+              {Object.entries(DEMO_ACCOUNTS).map(([key, account]) => (
+                <button
+                  key={key}
+                  onClick={() => handleDemoLogin(account)}
+                  disabled={loading}
+                  className="w-full flex items-center justify-between p-2.5 rounded-lg bg-white border border-blue-200 hover:bg-blue-50 hover:border-blue-400 transition-all disabled:opacity-50"
+                >
+                  <div className="text-left">
+                    <p className="text-xs font-semibold text-gray-900">{account.name}</p>
+                    <p className="text-xs text-gray-500 font-mono">{account.email}</p>
+                  </div>
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                  ) : (
+                    <span className="text-xs font-mono text-gray-400 truncate ml-2 max-w-[80px]">{account.password}</span>
+                  )}
+                </button>
+              ))}
+              <p className="text-xs text-gray-500 text-center mt-2 pt-2 border-t border-blue-100">
+                Click any account to login instantly
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -3,18 +3,40 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import {
   Eye, EyeOff, AlertCircle, Loader2,
-  ShieldCheck, ArrowLeft,
+  ShieldCheck, ArrowLeft, Zap, ChevronDown,
 } from 'lucide-react'
 
+// Demo volunteer accounts
+const DEMO_VOLUNTEERS = {
+  alpha: { email: 'volunteer_alpha@ignite.com', password: 'Volunteer@123', name: 'Volunteer Alpha' },
+  beta: { email: 'volunteer_beta@ignite.com', password: 'Volunteer@123', name: 'Volunteer Beta' },
+  gamma: { email: 'volunteer_gamma@ignite.com', password: 'Volunteer@123', name: 'Volunteer Gamma' },
+};
+
 export default function VolunteerLoginPage() {
-  const [email, setEmail]       = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPass, setShowPass]   = useState(false)
-  const [loading, setLoading]     = useState(false)
-  const [error, setError]         = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [showDemo, setShowDemo] = useState(false)
 
   const { login, user, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+
+  // Quick demo login handler
+  const handleDemoLogin = async (demoAccount) => {
+    setError('')
+    setLoading(true)
+    try {
+      await login(demoAccount.email, demoAccount.password)
+      navigate('/volunteer/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.response?.data?.message || 'Demo login failed')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   // ── If already authenticated as VOLUNTEER, go straight to dashboard ────────
   useEffect(() => {
@@ -178,28 +200,65 @@ export default function VolunteerLoginPage() {
                 {loading ? 'Signing in…' : 'Sign In'}
               </button>
             </form>
-          </div>
 
-          {/* Info cards */}
-          <div className="mt-4 space-y-3">
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-              <p className="text-xs text-amber-800 leading-relaxed">
-                <strong>First time?</strong> Apply through the volunteer link shared by your Event Manager.
-                After approval you can log in here.
+            {/* Demo quick login */}
+            <div className="mt-4 border-t pt-4">
+              <button
+                onClick={() => setShowDemo(!showDemo)}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-indigo-600" />
+                  <p className="text-xs font-semibold text-indigo-700">Demo Logins</p>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-indigo-600 transition-transform ${showDemo ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showDemo && (
+                <div className="mt-3 space-y-2">
+                  {Object.entries(DEMO_VOLUNTEERS).map(([key, account]) => (
+                    <button
+                      key={key}
+                      onClick={() => handleDemoLogin(account)}
+                      disabled={loading}
+                      className="w-full flex items-center justify-between p-2 rounded-lg bg-gray-50 border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 transition-all disabled:opacity-50"
+                    >
+                      <div className="text-left">
+                        <p className="text-xs font-semibold text-gray-900">{account.name}</p>
+                        <p className="text-xs text-gray-500 font-mono">{account.email}</p>
+                      </div>
+                      {loading ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                      ) : (
+                        <span className="text-xs font-mono text-gray-400 truncate ml-2">{account.password}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Info cards */}
+            <div className="mt-4 space-y-3">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                <p className="text-xs text-amber-800 leading-relaxed">
+                  <strong>First time?</strong> Apply through the volunteer link shared by your Event Manager.
+                  After approval you can log in here.
+                </p>
+              </div>
+              <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  <strong>Can't log in?</strong> Your application may be <strong>pending approval</strong>.
+                  Contact your Event Manager.
+                </p>
+              </div>
+              <p className="text-center text-xs text-gray-400">
+                Not a volunteer?{' '}
+                <Link to="/login" className="text-primary-600 font-medium hover:underline">
+                  Go to main login
+                </Link>
               </p>
             </div>
-            <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
-              <p className="text-xs text-blue-700 leading-relaxed">
-                <strong>Can't log in?</strong> Your application may be <strong>pending approval</strong>.
-                Contact your Event Manager.
-              </p>
-            </div>
-            <p className="text-center text-xs text-gray-400">
-              Not a volunteer?{' '}
-              <Link to="/login" className="text-primary-600 font-medium hover:underline">
-                Go to main login
-              </Link>
-            </p>
           </div>
         </div>
       </div>
