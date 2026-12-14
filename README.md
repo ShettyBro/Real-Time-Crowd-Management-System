@@ -419,4 +419,11 @@ npm run build        # Production build
 npm run preview      # Preview production build
 ```
 
+---
+
+## License
+
+Copyright (c) 2026 Sudeep J Shivashettar. **All Rights Reserved.**  
+This repository is proprietary and not open source. No permission is granted to copy, modify, distribute, or use any part of this code without explicit written authorization.
+
 </div>
