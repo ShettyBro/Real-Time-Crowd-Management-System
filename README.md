@@ -15,9 +15,21 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech)
 [![JWT](https://img.shields.io/badge/JWT-Auth-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)](https://jwt.io)
 
-[🚀 Live Demo](https://real-time-crowd-management-system-m.vercel.app) · [📖 User Manual](./USER_MANUAL.md) · [🐛 Report Bug](#)
+[Live Demo](https://real-time-crowd-management-system-nwrpswav0.vercel.app/) · [User Manual](./USER_MANUAL.md)
 
 </div>
+
+---
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Crowd Management Screenshot 1](docs/screenshots/1.png) | ![Crowd Management Screenshot 2](docs/screenshots/2.png) |
+| ![Crowd Management Screenshot 3](docs/screenshots/3.png) | ![Crowd Management Screenshot 4](docs/screenshots/4.png) |
+| ![Crowd Management Screenshot 5](docs/screenshots/5.png) | ![Crowd Management Screenshot 6](docs/screenshots/6.png) |
+
+![Crowd Management Screenshot 7](docs/screenshots/7.png)
 
 ---
 
@@ -406,17 +418,5 @@ npm run dev          # Start Vite dev server
 npm run build        # Production build
 npm run preview      # Preview production build
 ```
-
----
-
-## 🤝 Contributing
-
-1. Fork the repo
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Commit changes: `git commit -m 'feat: add your feature'`
-4. Push: `git push origin feature/your-feature`
-5. Open a Pull Request
-
----
 
 </div>
